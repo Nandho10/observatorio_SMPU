@@ -35,7 +35,13 @@ import {
   formatInt,
   formatPercent,
 } from "../lib/format";
-import { ChartCard, KpiCard } from "../components/UiPrimitives";
+import {
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_TOOLTIP_STYLE,
+  ChartCard,
+  KpiCard,
+} from "../components/UiPrimitives";
 
 interface ProfessionalsViewProps {
   records: ProcessRecord[];
@@ -122,10 +128,11 @@ export function ProfessionalsView({
   const topConselho = data.porConselho[0];
 
   return (
-    <div className="t-panel-enter space-y-5">
+    <div className="space-y-5">
       {/* 4 KPIs de Profissionais Externos */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
+          featured
           label="Profissionais Externos Ativos"
           value={formatInt(data.totalProfissionaisUnicos)}
           badge={`${formatInt(data.totalComRt)} processos`}
@@ -202,7 +209,7 @@ export function ProfessionalsView({
               <button
                 type="button"
                 onClick={() => setChartMetric("processos")}
-                className={`cursor-pointer rounded-md px-2.5 py-1 transition-colors ${
+                className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 ${
                   chartMetric === "processos"
                     ? "bg-[#063798] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -213,7 +220,7 @@ export function ProfessionalsView({
               <button
                 type="button"
                 onClick={() => setChartMetric("areaTotal")}
-                className={`cursor-pointer rounded-md px-2.5 py-1 transition-colors ${
+                className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 ${
                   chartMetric === "areaTotal"
                     ? "bg-[#063798] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -258,11 +265,10 @@ export function ProfessionalsView({
                     tickLine={false}
                   />
                   <Tooltip
-                    contentStyle={{
-                      borderRadius: 10,
-                      border: "1px solid #e2e8f0",
-                      fontSize: 12,
-                    }}
+                    contentStyle={CHART_TOOLTIP_STYLE}
+                    labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                    itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                    cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                     formatter={(value: number, _name, item) => [
                       chartMetric === "processos"
                         ? `${formatInt(value)} processos (${formatArea(item.payload.areaTotal)} · ${item.payload.conselho})`
@@ -270,7 +276,7 @@ export function ProfessionalsView({
                       item.payload.nome,
                     ]}
                   />
-                  <Bar dataKey={chartMetric} radius={[0, 6, 6, 0]}>
+                  <Bar dataKey={chartMetric} isAnimationActive={false} radius={[0, 6, 6, 0]}>
                     {topChartData.map((entry) => (
                       <Cell
                         key={entry.nome}

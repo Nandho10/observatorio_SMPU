@@ -232,10 +232,11 @@ export function TerritoryMapView({
   const maxZona = topZonas[0]?.count ?? 1;
 
   return (
-    <div className="t-panel-enter space-y-5">
+    <div className="space-y-5">
       {/* KPIs Territoriais */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
+          featured
           label="Processos Georreferenciados"
           value={formatInt(geoRecords.length)}
           badge={
@@ -294,7 +295,7 @@ export function TerritoryMapView({
               <button
                 type="button"
                 onClick={() => setColorMode("eixo")}
-                className={`rounded-md px-2.5 py-1 transition-colors ${
+                className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 ${
                   colorMode === "eixo"
                     ? "bg-[#063798] text-white"
                     : "text-slate-600 hover:text-slate-900"
@@ -305,7 +306,7 @@ export function TerritoryMapView({
               <button
                 type="button"
                 onClick={() => setColorMode("prazo")}
-                className={`rounded-md px-2.5 py-1 transition-colors ${
+                className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 ${
                   colorMode === "prazo"
                     ? "bg-[#063798] text-white"
                     : "text-slate-600 hover:text-slate-900"

@@ -1,17 +1,40 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+/* Fonte local oficial Sora (Guia de Identidade Visual GEOITAQUA / PMI) */
+@font-face {
+  font-family: "Sora";
+  src: url("/fonts/Sora-VariableFont_wght.ttf") format("truetype");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  /* Identidade Visual Oficial SMPU / GEOITAQUA */
-  --primary-color: #075aff;
+  /* Rampa Oficial Azul Digital — Prefeitura de Itaquaquecetuba (AZUL_DIGITAL.png) */
+  --itaqua-navy: #041b4d;
   --primary-dark: #063798;
+  --itaqua-cobalt: #0b46c5;
+  --primary-color: #075aff;
   --accent-cyan: #00b5ff;
-  --navbar-bg: rgba(6, 55, 152, 0.96);
-  --bg-color: #f6f8fc;
+  --itaqua-sky: #27ccff;
+
+  /* Superfícies & Materiais Translúcidos */
+  --navbar-bg: rgba(6, 55, 152, 0.9);
+  --dock-bg: rgba(255, 255, 255, 0.82);
+  --bg-color: #f3f6fb;
   --surface-color: #ffffff;
-  --border-subtle: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
+  --surface-elevated: #ffffff;
+  --border-hairline: rgba(6, 55, 152, 0.09);
+  --border-strong: rgba(6, 55, 152, 0.18);
+  --text-primary: #0b152a;
+  --text-secondary: #4b5a73;
+  --text-muted: #6c7a93;
+
+  /* Sombras arquitetônicas multicamadas (estáticas em repouso — sem animar box-shadow) */
+  --shadow-card: 0 1px 2px rgba(4, 27, 77, 0.04), 0 4px 14px -4px rgba(4, 27, 77, 0.05);
+  --shadow-popover: 0 4px 12px rgba(4, 27, 77, 0.08), 0 18px 40px -10px rgba(4, 27, 77, 0.18);
+  --shadow-drawer: -12px 0 40px rgba(4, 27, 77, 0.22);
 
   /* Paleta semântica dos 4 Eixos Temáticos */
   --eixo-obras: #075aff;
@@ -24,6 +47,8 @@ html {
   font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   scroll-behavior: smooth;
   width: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
@@ -42,48 +67,120 @@ body {
 
 .font-sora {
   font-family: "Sora", "Inter", sans-serif;
+  font-optical-sizing: auto;
+}
+
+/* Tipografia óptica — tracking negativo em números e display, neutro no corpo */
+.display-metric {
+  font-family: "Sora", "Inter", sans-serif;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.display-heading {
+  font-family: "Sora", "Inter", sans-serif;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.eyebrow-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Navbar institucional SMPU / GEOITAQUA */
+/* Navbar institucional translúcida (Apple Materials + GEOITAQUA) */
 .smpu-navbar {
-  background-color: var(--navbar-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 2px solid var(--primary-color);
+  background: linear-gradient(
+    90deg,
+    rgba(4, 27, 77, 0.94) 0%,
+    rgba(6, 55, 152, 0.91) 52%,
+    rgba(11, 70, 197, 0.92) 100%
+  );
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(39, 204, 255, 0.28);
 }
 
+/* Lockup oficial da Secretaria em 3 linhas alinhadas à direita */
 .smpu-secretariat-lockup {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
   font-family: "Sora", sans-serif;
-  line-height: 1.05;
+  color: #ffffff;
+  line-height: 1.02;
 }
 
 .smpu-secretariat-prefix {
   font-weight: 400;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.85);
-  margin-bottom: 2px;
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.86);
+  margin-bottom: 1px;
 }
 
 .smpu-secretariat-name {
   font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: -0.4px;
+  font-size: 0.95rem;
+  letter-spacing: -0.03em;
   color: #ffffff;
 }
 
 .smpu-logo-divider {
   width: 1px;
-  height: 32px;
-  background-color: rgba(255, 255, 255, 0.22);
-  margin: 0 12px;
+  height: 34px;
+  background-color: rgba(255, 255, 255, 0.2);
+  margin: 0 6px;
+}
+
+/* Faixa Editorial Territorial — azul profundo institucional + grade cartográfica sutil */
+.territorial-hero {
+  background:
+    radial-gradient(62% 110% at 88% 18%, rgba(0, 181, 255, 0.22) 0%, rgba(7, 90, 255, 0.08) 45%, transparent 72%),
+    linear-gradient(125deg, #041b4d 0%, #063798 54%, #0b46c5 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.territorial-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.9) 100%);
+  pointer-events: none;
+}
+
+/* Command Dock translúcida sticky */
+.command-dock {
+  background-color: var(--dock-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+/* Cartões arquitetônicos (sem filetes coloridos genéricos) */
+.editorial-card {
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  border-radius: 16px;
+}
+
+.editorial-card-subtle {
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
 }
 
 /* Controles de mapa no padrão oficial GEOITAQUA */
@@ -99,12 +196,15 @@ body {
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
-  transition: background-color var(--duration-quick) var(--ease-smooth-out),
-    transform var(--duration-quick) var(--ease-smooth-out);
+  transition:
+    background-color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
 
-.geoitaqua-map-control-btn:hover {
-  background-color: #4a4a4a;
+@media (hover: hover) and (pointer: fine) {
+  .geoitaqua-map-control-btn:hover {
+    background-color: #4a4a4a;
+  }
 }
 
 .geoitaqua-map-control-btn:active {
@@ -116,11 +216,11 @@ body {
   outline-offset: 2px;
 }
 
-/* Customização limpa do Leaflet popup */
+/* Leaflet popup refinado */
 .leaflet-popup-content-wrapper {
-  border-radius: 12px;
-  box-shadow: 0 10px 28px rgba(6, 55, 152, 0.16);
-  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: var(--shadow-popover);
+  border: 1px solid var(--border-hairline);
   padding: 0;
 }
 
@@ -141,8 +241,25 @@ body {
 .thin-scrollbar::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
-  transition: background-color var(--duration-quick) var(--ease-smooth-out);
+  transition: background-color 150ms var(--ease-out);
 }
-.thin-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+@media (hover: hover) and (pointer: fine) {
+  .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+}
+
+/* Acessibilidade: preferência por transparência reduzida (Apple HIG §14) */
+@media (prefers-reduced-transparency: reduce) {
+  .smpu-navbar {
+    background: #063798;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .command-dock {
+    background-color: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }

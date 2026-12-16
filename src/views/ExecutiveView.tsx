@@ -40,7 +40,13 @@ import {
   formatInt,
   formatPercent,
 } from "../lib/format";
-import { ChartCard, KpiCard } from "../components/UiPrimitives";
+import {
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_TOOLTIP_STYLE,
+  ChartCard,
+  KpiCard,
+} from "../components/UiPrimitives";
 
 interface ExecutiveViewProps {
   records: ProcessRecord[];
@@ -84,10 +90,11 @@ export function ExecutiveView({
   const maxAssuntoCount = topAssuntos[0]?.count ?? 1;
 
   return (
-    <div className="t-panel-enter space-y-5">
+    <div className="space-y-5">
       {/* 6 KPIs Executivos */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <KpiCard
+          featured
           label="Processos Deferidos"
           value={formatInt(kpis.total)}
           badge={
@@ -190,7 +197,7 @@ export function ExecutiveView({
                   key={g}
                   type="button"
                   onClick={() => setGranularity(g)}
-                  className={`rounded-md px-2.5 py-1 capitalize transition-colors ${
+                  className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 capitalize ${
                     granularity === g
                       ? "bg-[#063798] text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -223,12 +230,10 @@ export function ExecutiveView({
                   axisLine={false}
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                    boxShadow: "0 8px 24px rgba(15,23,42,0.08)",
-                  }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                  itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                  cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                   formatter={(value: number, name: string) => [formatInt(value), name]}
                 />
                 <Legend
@@ -242,6 +247,7 @@ export function ExecutiveView({
                     dataKey={eixo}
                     stackId="a"
                     fill={EIXO_COLORS[eixo]}
+                    isAnimationActive={false}
                     radius={[0, 0, 0, 0]}
                   />
                 ))}

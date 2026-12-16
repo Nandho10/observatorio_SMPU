@@ -38,7 +38,13 @@ import {
   formatIsoDateBr,
   formatPercent,
 } from "../lib/format";
-import { ChartCard, KpiCard } from "../components/UiPrimitives";
+import {
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_TOOLTIP_STYLE,
+  ChartCard,
+  KpiCard,
+} from "../components/UiPrimitives";
 
 interface FinancialViewProps {
   records: ProcessRecord[];
@@ -91,10 +97,11 @@ export function FinancialView({
   const maxBairroRec = fin.porBairro[0]?.arrecadacao ?? 1;
 
   return (
-    <div className="t-panel-enter space-y-5">
+    <div className="space-y-5">
       {/* 6 KPIs Financeiros */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <KpiCard
+          featured
           label="Arrecadação Total"
           value={formatCurrencyShort(fin.arrecadacaoTotal)}
           badge={
@@ -197,7 +204,7 @@ export function FinancialView({
                   key={g}
                   type="button"
                   onClick={() => setGranularity(g)}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 capitalize transition-colors ${
+                  className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 capitalize ${
                     granularity === g
                       ? "bg-[#063798] text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -246,11 +253,10 @@ export function FinancialView({
                   tickFormatter={(v: number) => `R$${Math.round(v)}`}
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                  }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                  itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                  cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                   formatter={(value: number, name: string) => [formatCurrency(value), name]}
                 />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
@@ -259,6 +265,7 @@ export function FinancialView({
                   dataKey="arrecadacao"
                   name="Arrecadação (R$)"
                   fill="#075AFF"
+                  isAnimationActive={false}
                   radius={[5, 5, 0, 0]}
                 />
                 <Line
@@ -269,6 +276,7 @@ export function FinancialView({
                   stroke="#D97706"
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
+                  isAnimationActive={false}
                 />
               </ComposedChart>
             </ResponsiveContainer>
@@ -396,17 +404,16 @@ export function FinancialView({
                   }
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                  }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                  itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                  cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                   formatter={(value: number, _name, item) => [
                     `${formatCurrency(value)} (${formatPercent(item.payload.pctReceita)} da receita · ${formatInt(item.payload.count)} processos)`,
                     "Arrecadação",
                   ]}
                 />
-                <Bar dataKey="arrecadacao" radius={[6, 6, 0, 0]}>
+                <Bar dataKey="arrecadacao" isAnimationActive={false} radius={[6, 6, 0, 0]}>
                   {fin.faixasValor.map((entry, idx) => (
                     <Cell
                       key={entry.faixa}

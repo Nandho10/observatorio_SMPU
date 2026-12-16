@@ -21,7 +21,13 @@ import {
   computeTimeSeries,
 } from "../lib/analytics";
 import { formatDays, formatDec1, formatInt, formatPercent } from "../lib/format";
-import { ChartCard, KpiCard } from "../components/UiPrimitives";
+import {
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_TOOLTIP_STYLE,
+  ChartCard,
+  KpiCard,
+} from "../components/UiPrimitives";
 
 interface EfficiencyViewProps {
   records: ProcessRecord[];
@@ -48,10 +54,11 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
   }, [records]);
 
   return (
-    <div className="t-panel-enter space-y-5">
+    <div className="space-y-5">
       {/* 4 KPIs de Eficiência */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
+          featured
           label="Concluídos em até 30 dias"
           value={formatPercent(concluidoAte30d)}
           badge="Celeridade"
@@ -120,11 +127,9 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                   unit="d"
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                  }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                  itemStyle={CHART_TOOLTIP_ITEM_STYLE}
                   formatter={(value: number, name: string) => [`${value} dias`, name]}
                 />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
@@ -135,6 +140,7 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                   stroke="#063798"
                   strokeWidth={2.5}
                   dot={{ r: 3.5 }}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -143,6 +149,7 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                   stroke="#075AFF"
                   strokeWidth={2}
                   dot={{ r: 3 }}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -152,6 +159,7 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                   strokeWidth={2}
                   strokeDasharray="4 4"
                   dot={{ r: 3 }}
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -184,17 +192,16 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                   axisLine={false}
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                  }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                  itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                  cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                   formatter={(value: number, _name, item) => [
                     `${formatInt(value)} processos (${formatPercent(item.payload.pct)})`,
                     "Volume",
                   ]}
                 />
-                <Bar dataKey="count" fill="#075AFF" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="count" fill="#075AFF" isAnimationActive={false} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -235,11 +242,10 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                   unit="d"
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                  }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                  itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                  cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                   formatter={(value: number, name: string) => [`${value} dias`, name]}
                 />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
@@ -248,12 +254,14 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                   name="Prefeitura (mediana)"
                   stackId="sla"
                   fill="#075AFF"
+                  isAnimationActive={false}
                 />
                 <Bar
                   dataKey="medianaRequerente"
                   name="Requerente (mediana)"
                   stackId="sla"
                   fill="#F59E0B"
+                  isAnimationActive={false}
                   radius={[5, 5, 0, 0]}
                 />
               </BarChart>

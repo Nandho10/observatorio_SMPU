@@ -28,7 +28,13 @@ import {
   formatIsoDateBr,
   formatPercent,
 } from "../lib/format";
-import { ChartCard, KpiCard } from "../components/UiPrimitives";
+import {
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_TOOLTIP_STYLE,
+  ChartCard,
+  KpiCard,
+} from "../components/UiPrimitives";
 
 interface UrbanismViewProps {
   records: ProcessRecord[];
@@ -46,10 +52,11 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
   const pfPct = totalPfPj > 0 ? (urban.pfCount / totalPfPj) * 100 : 0;
 
   return (
-    <div className="t-panel-enter space-y-5">
+    <div className="space-y-5">
       {/* 4 KPIs Urbanísticos */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
+          featured
           label="Área Construída Licenciada"
           value={formatArea(urban.areaTotalConstruida)}
           badge={`${formatInt(urban.processosComArea)} projetos`}
@@ -129,17 +136,16 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
                     tickLine={false}
                   />
                   <Tooltip
-                    contentStyle={{
-                      borderRadius: 10,
-                      border: "1px solid #e2e8f0",
-                      fontSize: 12,
-                    }}
+                    contentStyle={CHART_TOOLTIP_STYLE}
+                    labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                    itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                    cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                     formatter={(value: number, _name, item) => [
                       `${formatArea(value)} (${formatInt(item.payload.count)} projetos · ${formatPercent(item.payload.pctArea)})`,
                       "Área Construída",
                     ]}
                   />
-                  <Bar dataKey="area" radius={[0, 6, 6, 0]}>
+                  <Bar dataKey="area" isAnimationActive={false} radius={[0, 6, 6, 0]}>
                     {urban.porTipoUso.map((entry, index) => (
                       <Cell
                         key={entry.name}
@@ -181,14 +187,13 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
                   }
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                  }}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                  itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                  cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                   formatter={(value: number) => [formatArea(value), "Área licenciada"]}
                 />
-                <Bar dataKey="areaConstruida" fill="#063798" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="areaConstruida" fill="#063798" isAnimationActive={false} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

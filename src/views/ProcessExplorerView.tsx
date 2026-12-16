@@ -105,7 +105,7 @@ export function ProcessExplorerView({
   };
 
   return (
-    <div className="t-panel-enter space-y-6">
+    <div className="space-y-6">
       {/* Explorador tabular */}
       <ChartCard
         title="Explorador de Processos Deferidos"

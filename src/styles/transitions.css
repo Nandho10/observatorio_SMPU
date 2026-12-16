@@ -1,45 +1,47 @@
-/* transitions-polish — shared five-dimension motion-token scale */
+/* Design Engineering Motion System
+   Combina a escala de tokens Transitions.dev com as curvas e regras de
+   Emil Kowalski (emil-design-eng, animate, choreograph, animation-performance). */
 :root {
   /* Durations */
   --duration-stagger: 40ms;
   --duration-micro: 80ms;
   --duration-quick: 150ms;
+  --duration-press: 160ms;
   --duration-fast: 250ms;
   --duration-medium: 350ms;
   --duration-slow: 400ms;
   --duration-very-slow: 500ms;
 
-  /* Easings */
-  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: ease-in-out;
-  --ease-out: ease-out;
+  /* Strong custom curves (Emil Kowalski — nunca easings nativos fracos) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-smooth-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-linear: linear;
   --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
-  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);
 
   /* Distances */
   --distance-micro: 4px;
   --distance-small: 6px;
   --distance-base: 8px;
   --distance-medium: 12px;
-  --distance-large: 30px;
 
-  /* Scales */
+  /* Scales — nunca scale(0) */
+  --scale-press: 0.97;
   --scale-large: 0.96;
   --scale-medium: 0.97;
   --scale-small: 0.98;
-  --scale-tiny: 0.99;
 
-  /* Blur */
+  /* Blur (sempre <= 8px) */
   --blur-small: 2px;
   --blur-medium: 3px;
-  --blur-large: 8px;
 }
 
-@keyframes t-surface-enter {
+/* 1. Coreografia única da Faixa Editorial Territorial (1x por visita: Lead -> Support -> Decoration) */
+@keyframes hero-lead-enter {
   from {
     opacity: 0;
-    transform: translateY(var(--distance-base));
+    transform: translateY(var(--distance-medium));
   }
   to {
     opacity: 1;
@@ -47,29 +49,18 @@
   }
 }
 
-@keyframes t-drawer-in {
+@keyframes hero-support-enter {
   from {
     opacity: 0;
-    transform: translateX(var(--distance-medium));
+    transform: translateY(var(--distance-small));
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0);
   }
 }
 
-@keyframes t-drawer-out {
-  from {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateX(var(--distance-medium));
-  }
-}
-
-@keyframes t-backdrop-in {
+@keyframes hero-fade-only {
   from {
     opacity: 0;
   }
@@ -78,71 +69,203 @@
   }
 }
 
-@keyframes t-backdrop-out {
+.hero-lead {
+  animation: hero-lead-enter 480ms var(--ease-out) both;
+}
+
+.hero-support {
+  animation: hero-support-enter 420ms var(--ease-out) 70ms both;
+}
+
+.hero-decoration {
+  animation: hero-fade-only 340ms var(--ease-out) both;
+}
+
+/* 2. Entrada sutil de painel de visualização (sem stagger nos filhos — uma entrada por container) */
+@keyframes view-crossfade {
   from {
-    opacity: 1;
+    opacity: 0;
+    transform: translateY(var(--distance-micro));
   }
   to {
-    opacity: 0;
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 .t-panel-enter {
-  animation: t-surface-enter var(--duration-fast) var(--ease-smooth-out) both;
+  animation: view-crossfade 200ms var(--ease-out) both;
 }
 
-.t-drawer-backdrop {
-  animation: t-backdrop-in var(--duration-slow) var(--ease-smooth-out) both;
+/* 3. TabNav com clip-path contínuo (receita Emil Kowalski) */
+.tabs-clip-overlay {
+  transition: clip-path var(--duration-fast) var(--ease-in-out);
+  pointer-events: none;
 }
 
-.t-drawer-backdrop[data-state="closed"] {
-  animation: t-backdrop-out var(--duration-medium) var(--ease-smooth-out) both;
+/* 4. Popover origin-aware (filtros avançados — escala a partir do gatilho) */
+.origin-popover {
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(var(--scale-large)) translateY(-4px);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--duration-quick) var(--ease-out),
+    transform var(--duration-quick) var(--ease-out),
+    visibility 0ms linear var(--duration-quick);
 }
 
-.t-drawer-panel {
-  animation: t-drawer-in var(--duration-slow) var(--ease-smooth-out) both;
+.origin-popover[data-open="true"] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out),
+    visibility 0ms linear 0ms;
 }
 
-.t-drawer-panel[data-state="closed"] {
-  animation: t-drawer-out var(--duration-medium) var(--ease-smooth-out) both;
+/* 5. Drawer físico (Vaul/Ionic curve, translateX(100%), interruptível via CSS transitions) */
+.physical-drawer-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-medium) var(--ease-drawer);
 }
 
-.t-interactive-surface {
-  transition: border-color var(--duration-quick) var(--ease-smooth-out),
-    box-shadow var(--duration-quick) var(--ease-smooth-out),
-    background-color var(--duration-quick) var(--ease-smooth-out),
-    color var(--duration-quick) var(--ease-smooth-out);
+.physical-drawer-backdrop[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--duration-slow) var(--ease-drawer);
 }
 
-.t-tab-button {
-  transition: color var(--duration-fast) var(--ease-smooth-out),
-    background-color var(--duration-fast) var(--ease-smooth-out),
-    border-color var(--duration-fast) var(--ease-smooth-out);
+.physical-drawer-panel {
+  transform: translateX(100%);
+  transition: transform var(--duration-medium) var(--ease-drawer);
+}
+
+.physical-drawer-panel[data-open="true"] {
+  transform: translateX(0);
+  transition: transform 420ms var(--ease-drawer);
+}
+
+.physical-drawer-panel[data-dragging="true"] {
+  transition: none;
+}
+
+/* 6. Toast estilo Sonner (@starting-style + saída pela mesma borda) */
+.sonner-toast {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 400ms ease,
+    transform 400ms ease;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(100%) scale(0.97);
+  }
+}
+
+.sonner-toast[data-closing="true"] {
+  opacity: 0;
+  transform: translateY(100%) scale(0.97);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+/* 7. Botões e superfícies interativas — press feedback em pointerdown, hover gated */
+.t-pressable {
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-quick) ease,
+    border-color var(--duration-quick) ease,
+    color var(--duration-quick) ease;
+}
+
+.t-pressable:active {
+  transform: scale(var(--scale-press));
 }
 
 .t-pill-button {
-  transition: background-color var(--duration-quick) var(--ease-smooth-out),
-    border-color var(--duration-quick) var(--ease-smooth-out),
-    color var(--duration-quick) var(--ease-smooth-out),
-    transform var(--duration-quick) var(--ease-smooth-out);
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-quick) ease,
+    border-color var(--duration-quick) ease,
+    color var(--duration-quick) ease;
 }
 
 .t-pill-button:active {
-  transform: scale(var(--scale-small));
+  transform: scale(var(--scale-press));
+}
+
+.t-interactive-surface {
+  transition:
+    border-color var(--duration-quick) ease,
+    background-color var(--duration-quick) ease,
+    color var(--duration-quick) ease,
+    transform var(--duration-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .t-card-lift:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+}
+
+/* 8. Acessibilidade: Reduced Motion gentil (mantém fade de compreensão, remove deslocamentos) */
+@keyframes gentle-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-panel-enter,
-  .t-drawer-backdrop,
-  .t-drawer-panel {
-    animation: none;
+  .hero-lead,
+  .hero-support,
+  .hero-decoration,
+  .t-panel-enter {
+    animation: gentle-fade 180ms ease both;
   }
 
-  .t-interactive-surface,
-  .t-tab-button,
-  .t-pill-button,
-  .geoitaqua-map-control-btn {
-    transition: none;
+  .tabs-clip-overlay {
+    transition: clip-path 1ms linear;
+  }
+
+  .origin-popover,
+  .origin-popover[data-open="true"] {
+    transform: none;
+    transition: opacity 150ms ease, visibility 0ms linear;
+  }
+
+  .physical-drawer-panel,
+  .physical-drawer-panel[data-open="true"] {
+    transition: opacity 200ms ease;
+    transform: translateX(0);
+    opacity: 0;
+  }
+
+  .physical-drawer-panel[data-open="true"] {
+    opacity: 1;
+  }
+
+  .sonner-toast,
+  .sonner-toast[data-closing="true"] {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+
+  .t-pressable:active,
+  .t-pill-button:active,
+  .geoitaqua-map-control-btn:active,
+  .t-card-lift:hover {
+    transform: none;
   }
 
   html {
