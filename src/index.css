@@ -1,0 +1,148 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  /* Identidade Visual Oficial SMPU / GEOITAQUA */
+  --primary-color: #075aff;
+  --primary-dark: #063798;
+  --accent-cyan: #00b5ff;
+  --navbar-bg: rgba(6, 55, 152, 0.96);
+  --bg-color: #f6f8fc;
+  --surface-color: #ffffff;
+  --border-subtle: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+
+  /* Paleta semântica dos 4 Eixos Temáticos */
+  --eixo-obras: #075aff;
+  --eixo-solo: #0d9488;
+  --eixo-ambiente: #16a34a;
+  --eixo-gestao: #d97706;
+}
+
+html {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  scroll-behavior: smooth;
+  width: 100%;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  margin: 0;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.font-sora {
+  font-family: "Sora", "Inter", sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Navbar institucional SMPU / GEOITAQUA */
+.smpu-navbar {
+  background-color: var(--navbar-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 2px solid var(--primary-color);
+}
+
+.smpu-secretariat-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: "Sora", sans-serif;
+  line-height: 1.05;
+}
+
+.smpu-secretariat-prefix {
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 2px;
+}
+
+.smpu-secretariat-name {
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.4px;
+  color: #ffffff;
+}
+
+.smpu-logo-divider {
+  width: 1px;
+  height: 32px;
+  background-color: rgba(255, 255, 255, 0.22);
+  margin: 0 12px;
+}
+
+/* Controles de mapa no padrão oficial GEOITAQUA */
+.geoitaqua-map-control-btn {
+  background-color: #5c5c5c;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  transition: background-color var(--duration-quick) var(--ease-smooth-out),
+    transform var(--duration-quick) var(--ease-smooth-out);
+}
+
+.geoitaqua-map-control-btn:hover {
+  background-color: #4a4a4a;
+}
+
+.geoitaqua-map-control-btn:active {
+  transform: scale(0.96);
+}
+
+.geoitaqua-map-control-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Customização limpa do Leaflet popup */
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(6, 55, 152, 0.16);
+  border: 1px solid #e2e8f0;
+  padding: 0;
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-family: "Inter", sans-serif;
+  line-height: 1.45;
+}
+
+/* Scrollbar discreta */
+.thin-scrollbar::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+  transition: background-color var(--duration-quick) var(--ease-smooth-out);
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

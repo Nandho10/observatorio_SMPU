@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-16T16:28:54.128Z",
+        "reason": "Official GEOITAQUA / SMPU visual identity specification (geoportal-identity skill mandates Inter for UI copy and Sora for branding)"
+      }
+    ]
+  }
+}

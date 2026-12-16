@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.local
+.taste-skill/
+shots/
+*.tsbuildinfo
+# Arquivos CSV brutos do Aprova Digital contêm dados pessoais (LGPD) — não versionar
+itaquaquecetuba_deferidos_*.csv
+
