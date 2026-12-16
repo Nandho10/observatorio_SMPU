@@ -273,7 +273,7 @@ export function ProcessDrawer({ process, onClose }: ProcessDrawerProps) {
           <section className="rounded-xl border border-slate-200 bg-white p-4">
             <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
               <Receipt className="h-3.5 w-3.5 text-emerald-600" />
-              Taxas e Situação Fiscal
+              Taxas, Situação Fiscal e Responsabilidade Técnica
             </h3>
             <div className="mt-2.5 flex items-center justify-between text-xs">
               <span className="text-slate-500">Taxa registrada no processo</span>
@@ -281,6 +281,12 @@ export function ProcessDrawer({ process, onClose }: ProcessDrawerProps) {
                 {process.taxa !== null ? formatCurrency(process.taxa) : "Não registrada"}
               </span>
             </div>
+            {process.tipoTaxa && (
+              <div className="mt-1.5 flex items-center justify-between text-xs">
+                <span className="text-slate-500">Tipo de guia / taxa</span>
+                <span className="font-semibold text-slate-800">{process.tipoTaxa}</span>
+              </div>
+            )}
             <div className="mt-1.5 flex items-center justify-between text-xs">
               <span className="text-slate-500">Sinalização de débito imobiliário</span>
               <span className="font-semibold text-slate-800">
@@ -291,13 +297,29 @@ export function ProcessDrawer({ process, onClose }: ProcessDrawerProps) {
                     : "Não informado"}
               </span>
             </div>
+            {process.profissional && (
+              <div className="mt-2.5 border-t border-slate-100 pt-2.5 text-xs">
+                <span className="text-slate-500">Profissional externo (RT):</span>
+                <p className="mt-0.5 font-bold text-[#063798]">
+                  {process.profissional}
+                  {process.conselho && (
+                    <span className="ml-1.5 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-[#075AFF]">
+                      {process.conselho}
+                    </span>
+                  )}
+                </p>
+                {process.vinculoTecnico && (
+                  <p className="text-[11px] text-slate-500">Vínculo: {process.vinculoTecnico}</p>
+                )}
+              </div>
+            )}
           </section>
 
           {/* Nota LGPD */}
           <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50/60 p-3 text-[11px] leading-relaxed text-slate-600">
             <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[#075AFF]" />
             <span>
-              Dados pessoais de proprietários, responsáveis técnicos, servidores e número predial foram suprimidos no pipeline ETL em conformidade com a LGPD (Lei nº 13.709/2018).
+              Dados pessoais de proprietários, servidores internos, números de CPF/CNPJ/CREA/ART e número predial foram suprimidos no pipeline ETL em conformidade com a LGPD (Lei nº 13.709/2018).
             </span>
           </div>
         </div>

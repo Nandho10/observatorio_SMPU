@@ -38,6 +38,7 @@ export async function loadObservatorioDataset(): Promise<HydratedDataset> {
       tempoTramite: r.tt,
       devolucoes: r.dv,
       taxa: r.tx ?? null,
+      tipoTaxa: r.ttx !== undefined ? dicts.tiposTaxa?.[r.ttx] ?? null : null,
       possuiDebito: r.db ?? null,
       bairro: r.b !== undefined ? dicts.bairros[r.b] ?? null : null,
       zoneamento: r.z !== undefined ? dicts.zoneamentos[r.z] ?? null : null,
@@ -59,6 +60,9 @@ export async function loadObservatorioDataset(): Promise<HydratedDataset> {
       material: r.mt !== undefined ? dicts.materiais[r.mt] ?? null : null,
       cidadeRequerente: r.cr !== undefined ? dicts.cidadesReq[r.cr] ?? null : null,
       proprietarioTipo: r.pt ?? null,
+      profissional: r.rt !== undefined ? dicts.profissionais?.[r.rt] ?? null : null,
+      conselho: r.rc !== undefined ? dicts.conselhos?.[r.rc] ?? null : null,
+      vinculoTecnico: r.rv !== undefined ? dicts.vinculos?.[r.rv] ?? null : null,
     };
   });
 
@@ -84,7 +88,7 @@ export function applyFilters(records: ProcessRecord[], filters: FilterState): Pr
       return false;
     }
     if (search) {
-      const hay = `${r.id} ${r.assunto} ${r.bairro ?? ""} ${r.zoneamento ?? ""} ${r.tipoUso ?? ""} ${r.modalidade ?? ""}`.toLowerCase();
+      const hay = `${r.id} ${r.assunto} ${r.bairro ?? ""} ${r.zoneamento ?? ""} ${r.tipoUso ?? ""} ${r.modalidade ?? ""} ${r.profissional ?? ""} ${r.tipoTaxa ?? ""}`.toLowerCase();
       if (!hay.includes(search)) return false;
     }
     return true;

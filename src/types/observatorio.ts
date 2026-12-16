@@ -11,6 +11,7 @@ export interface RawRecord {
   tt: number;
   dv: number;
   tx?: number;
+  ttx?: number;
   db?: boolean;
   b?: number;
   z?: number;
@@ -32,6 +33,9 @@ export interface RawRecord {
   mt?: number;
   cr?: number;
   pt?: "PF" | "PJ";
+  rt?: number;
+  rc?: number;
+  rv?: number;
 }
 
 export interface DatasetMeta {
@@ -59,6 +63,8 @@ export interface DatasetMeta {
     closedDateFallbacks: number;
     rawNeighborhoodsCount: number;
     normalizedNeighborhoodsCount: number;
+    rawProfessionalsCount?: number;
+    normalizedProfessionalsCount?: number;
     piiFieldsRemoved: string[];
   };
 }
@@ -72,6 +78,10 @@ export interface DatasetDicts {
   tiposUso: string[];
   materiais: string[];
   cidadesReq: string[];
+  tiposTaxa?: string[];
+  profissionais?: string[];
+  conselhos?: string[];
+  vinculos?: string[];
 }
 
 export interface RawDatasetPayload {
@@ -99,6 +109,7 @@ export interface ProcessRecord {
   tempoTramite: number;
   devolucoes: number;
   taxa: number | null;
+  tipoTaxa: string | null;
   possuiDebito: boolean | null;
   bairro: string | null;
   zoneamento: string | null;
@@ -120,9 +131,19 @@ export interface ProcessRecord {
   material: string | null;
   cidadeRequerente: string | null;
   proprietarioTipo: "PF" | "PJ" | null;
+  profissional: string | null;
+  conselho: string | null;
+  vinculoTecnico: string | null;
 }
 
-export type ViewTab = "executivo" | "eficiencia" | "territorio" | "urbanismo" | "processos";
+export type ViewTab =
+  | "executivo"
+  | "eficiencia"
+  | "territorio"
+  | "urbanismo"
+  | "processos"
+  | "financeiro"
+  | "profissionais";
 
 export interface FilterState {
   ano: string; // "todos" | "2023" | "2024" | "2025" | "2026"

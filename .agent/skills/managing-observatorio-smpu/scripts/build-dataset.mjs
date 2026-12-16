@@ -306,6 +306,84 @@ function normalizeTipoUso(raw) {
   return s;
 }
 
+function normalizeTaxaType(raw) {
+  if (!raw) return null;
+  const s = raw
+    .trim()
+    .replace(/\s+/g, " ")
+    .toUpperCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!s || s === "-" || s === "{}") return null;
+  if (s.includes("MOVIMENTACAO DE TERRA") || s.includes("TERRAPL")) {
+    return "Requerimento e Movimentação de Terra";
+  }
+  if (s.includes("HABITE")) return "Taxa de Habite-se";
+  if (s.includes("JUNTADA")) return "Taxa de Juntada";
+  if (s.includes("ANEXO")) return "Taxa de Anexo";
+  if (s.includes("DESARQUIV")) return "Taxa de Desarquivamento";
+  if (s.includes("REVALIDA")) return "Taxa de Revalidação";
+  if (s.includes("COMPENSACAO AMBIENTAL")) return "Compensação Ambiental";
+  if (s.includes("ISSQN")) return "ISSQN";
+  if (s.includes("ANALISE")) return "Taxa de Análise";
+  if (s.includes("REQUERIM") || s === "REQUERIMENTO") return "Taxa de Requerimento";
+  return "Outras Taxas";
+}
+
+function classifyConselho(creaRaw, profName) {
+  const s = (creaRaw || "").trim().toUpperCase();
+  const n = (profName || "").toUpperCase();
+  if (/\b(LTDA|EIRELI|S\/A|S\.A\.|ME|EPP|EMPREENDIMENTOS|ARQUITETURA|ENGENHARIA|CONSTRUTORA)\b/.test(n) && !s) {
+    return "Escritório PJ";
+  }
+  if (s) {
+    if (s.includes("CAU") || /^0*A[\s-]*\d/.test(s)) return "CAU";
+    if (s.includes("CFT") || s.includes("CRT")) return "CFT/CRT";
+    if (s.includes("CREA") || /^\d[\d.\s/-]{6,}/.test(s)) return "CREA";
+  }
+  if (/\b(LTDA|EIRELI|S\/A|EMPREENDIMENTOS)\b/.test(n)) return "Escritório PJ";
+  return "Outros / Não informado";
+}
+
+function normalizeProfessionalName(raw) {
+  if (!raw) return null;
+  let s = raw.trim().replace(/\s+/g, " ");
+  if (!s || s === "-" || s === "{}" || /^[\d\s./-]+$/.test(s)) return null;
+
+  // Corrige digitações conhecidas e espaços faltantes em empresas/profissionais recorrentes
+  const noAccentUpper = s
+    .toUpperCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (
+    noAccentUpper.includes("SERVANDO") &&
+    (noAccentUpper.includes("ARQUITETURA") || noAccentUpper.includes("EMPREEDIMENTOS") || noAccentUpper.includes("EMPREENDIMENTOS"))
+  ) {
+    return "Servando Arquitetura e Empreendimentos Ltda";
+  }
+  if (noAccentUpper.includes("FABIO SERVANDO") && noAccentUpper.includes("TARRAZO")) {
+    return "Fábio Servando Fernandez Tarrazo";
+  }
+
+  s = toTitlePtBr(s)
+    .replace(/\bLtda\.?\b/gi, "Ltda")
+    .replace(/\bEireli\b/gi, "EIRELI")
+    .replace(/\bMe\b/g, "ME")
+    .replace(/\bEpp\b/g, "EPP");
+
+  return s;
+}
+
+function normalizeVinculo(raw) {
+  if (!raw) return null;
+  const s = raw.trim().toLowerCase();
+  if (s.includes("autor") && s.includes("execu")) return "Projeto e Execução";
+  if (s.includes("execu")) return "Execução";
+  if (s.includes("projeto")) return "Projeto";
+  return null;
+}
+
 function normalizeMaterial(raw) {
   if (!raw) return null;
   const s = raw.trim().replace(/\s+/g, " ");
@@ -336,6 +414,8 @@ let sanitizedUrbanParamsCount = 0;
 
 const rawNeighborhoodsSet = new Set();
 const normNeighborhoodsSet = new Set();
+const rawProfessionalsSet = new Set();
+const normProfessionalsSet = new Set();
 
 // Dicionários compactos (tabelas de lookup para reduzir tamanho do JSON)
 function createDict() {
@@ -367,6 +447,10 @@ const dicts = {
   tiposUso: createDict(),
   materiais: createDict(),
   cidadesReq: createDict(),
+  tiposTaxa: createDict(),
+  profissionais: createDict(),
+  conselhos: createDict(),
+  vinculos: createDict(),
 };
 
 const records = [];
@@ -393,6 +477,7 @@ for (const fileName of csvFiles) {
   const idxMod = col("modalidade_aprovacao");
   const idxTramAt = col("tramite.created_at");
   const idxTaxaVal = col("tramite.taxasProcesso.taxas_processo.0.value");
+  const idxTaxaType = col("tramite.taxasProcesso.taxas_processo.0.type");
   const idxDebito = col("possui_debito");
   const idxDebitoInt = col("inscricao_imobiliaria.data.response.data.PossuiDebito");
   const idxAreaTerrInt = col("inscricao_imobiliaria.data.response.data.DadosTerreno.AreaTerreno");
@@ -416,6 +501,10 @@ for (const fileName of csvFiles) {
   const idxUnid = col("total_unidades");
   const idxTipoUso = col("quadro_areas.0.tipo_uso");
   const idxMaterial = col("quadro_areas.0.material_construtivo");
+  const idxRtNome = col("responsavel_tecnico.0.nome_responsavel_tecnico");
+  const idxRtNome2 = col("responsavel_tecnico.0.cpfcnpj_responsavel_tecnico.nomeResp");
+  const idxRtCrea = col("responsavel_tecnico.0.cpfcnpj_responsavel_tecnico.creaCauPF");
+  const idxRtVinculo = col("responsavel_tecnico.0.responsavel_tecnico_vinculo");
   const idxCidadeReq = col("user_dados.user.user_metadata.cidade");
   const idxPropTipo = col("proprietario.0.cpfcnpj_proprietario.type");
 
@@ -458,6 +547,15 @@ for (const fileName of csvFiles) {
 
     const taxaRaw = parseNum(r[idxTaxaVal]);
     const taxa = taxaRaw !== null && taxaRaw >= 0 ? round2(taxaRaw) : null;
+    const tipoTaxa = normalizeTaxaType(r[idxTaxaType]);
+
+    // Responsável Técnico externo (nome público normalizado + conselho + vínculo; sem número de registro/ART)
+    const rawRt = ((r[idxRtNome] || "").trim() || (r[idxRtNome2] || "").trim());
+    if (rawRt && rawRt !== "-") rawProfessionalsSet.add(rawRt);
+    const profissional = normalizeProfessionalName(rawRt);
+    if (profissional) normProfessionalsSet.add(profissional);
+    const conselho = profissional ? classifyConselho(r[idxRtCrea], profissional) : null;
+    const vinculo = profissional ? normalizeVinculo(r[idxRtVinculo]) : null;
 
     // Débito
     const debRaw = ((r[idxDebitoInt] || r[idxDebito]) || "").trim().toLowerCase();
@@ -572,6 +670,8 @@ for (const fileName of csvFiles) {
       dv: devol,
     };
     if (taxa !== null) rec.tx = taxa;
+    const ttxId = dicts.tiposTaxa.id(tipoTaxa);
+    if (ttxId >= 0) rec.ttx = ttxId;
     if (possuiDebito !== null) rec.db = possuiDebito;
     const bId = dicts.bairros.id(bairro);
     if (bId >= 0) rec.b = bId;
@@ -601,9 +701,45 @@ for (const fileName of csvFiles) {
     const crId = dicts.cidadesReq.id(cidadeReq);
     if (crId >= 0) rec.cr = crId;
     if (propTipo !== null) rec.pt = propTipo;
+    const rtId = dicts.profissionais.id(profissional);
+    if (rtId >= 0) rec.rt = rtId;
+    const rcId = dicts.conselhos.id(conselho);
+    if (rcId >= 0) rec.rc = rcId;
+    const rvId = dicts.vinculos.id(vinculo);
+    if (rvId >= 0) rec.rv = rvId;
 
     records.push(rec);
   }
+}
+
+// Pós-processamento: unifica nomes de profissionais que diferem apenas por acentuação
+const profKeyToCanonical = new Map();
+const profVariantCounts = new Map();
+for (const r of records) {
+  if (r.rt === undefined) continue;
+  const name = dicts.profissionais.values()[r.rt];
+  const key = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (!profVariantCounts.has(key)) profVariantCounts.set(key, new Map());
+  const vm = profVariantCounts.get(key);
+  vm.set(name, (vm.get(name) || 0) + 1);
+}
+const unifiedProfDict = createDict();
+for (const [key, vm] of profVariantCounts.entries()) {
+  // Prefere grafia acentuada (mais caracteres não-ASCII) e maior frequência
+  const best = [...vm.entries()].sort((a, b) => {
+    const accA = /[^\x00-\x7F]/.test(a[0]) ? 1 : 0;
+    const accB = /[^\x00-\x7F]/.test(b[0]) ? 1 : 0;
+    if (accB !== accA) return accB - accA;
+    return b[1] - a[1];
+  })[0][0];
+  profKeyToCanonical.set(key, unifiedProfDict.id(best));
+}
+const oldProfList = dicts.profissionais.values();
+for (const r of records) {
+  if (r.rt === undefined) continue;
+  const name = oldProfList[r.rt];
+  const key = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  r.rt = profKeyToCanonical.get(key);
 }
 
 // Ordena cronologicamente por data de encerramento (mais recente primeiro)
@@ -635,12 +771,12 @@ const payload = {
       closedDateFallbacks,
       rawNeighborhoodsCount: rawNeighborhoodsSet.size,
       normalizedNeighborhoodsCount: normNeighborhoodsSet.size,
+      rawProfessionalsCount: rawProfessionalsSet.size,
+      normalizedProfessionalsCount: unifiedProfDict.values().length,
       piiFieldsRemoved: [
         "proprietario.0.nome-proprietario",
         "proprietario.0.cpfcnpj_proprietario.cpfCnpj",
-        "responsavel_tecnico.0.nome_responsavel_tecnico",
-        "responsavel_tecnico.0.cpfcnpj_responsavel_tecnico.nomeResp",
-        "responsavel_tecnico.0.cpfcnpj_responsavel_tecnico.creaCauPF",
+        "responsavel_tecnico.0.cpfcnpj_responsavel_tecnico.creaCauPF (número)",
         "responsavel_tecnico.0.numero_art",
         "tramite.from.name",
         "tramite.parecer_card.parecer_doc",
@@ -658,6 +794,10 @@ const payload = {
     tiposUso: dicts.tiposUso.values(),
     materiais: dicts.materiais.values(),
     cidadesReq: dicts.cidadesReq.values(),
+    tiposTaxa: dicts.tiposTaxa.values(),
+    profissionais: unifiedProfDict.values(),
+    conselhos: dicts.conselhos.values(),
+    vinculos: dicts.vinculos.values(),
   },
   records,
 };

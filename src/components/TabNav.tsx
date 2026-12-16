@@ -2,8 +2,10 @@ import {
   BarChart3,
   Building2,
   Clock,
+  HardHat,
   MapPin,
   TableProperties,
+  Wallet,
 } from "lucide-react";
 import type { ViewTab } from "../types/observatorio";
 
@@ -23,6 +25,8 @@ const TABS: { id: ViewTab; label: string; shortLabel: string; icon: typeof BarCh
     shortLabel: "Processos",
     icon: TableProperties,
   },
+  { id: "financeiro", label: "Financeiro", shortLabel: "Financeiro", icon: Wallet },
+  { id: "profissionais", label: "Profissionais", shortLabel: "Profissionais", icon: HardHat },
 ];
 
 export function TabNav({ activeTab, onSelect }: TabNavProps) {

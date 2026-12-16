@@ -23,6 +23,8 @@ import { EfficiencyView } from "./views/EfficiencyView";
 import { TerritoryMapView } from "./views/TerritoryMapView";
 import { UrbanismView } from "./views/UrbanismView";
 import { ProcessExplorerView } from "./views/ProcessExplorerView";
+import { FinancialView } from "./views/FinancialView";
+import { ProfessionalsView } from "./views/ProfessionalsView";
 
 export function App() {
   const [dataset, setDataset] = useState<HydratedDataset | null>(null);
@@ -79,6 +81,14 @@ export function App() {
       ...prev,
       zoneamento: prev.zoneamento === zoneamento ? "todos" : zoneamento,
     }));
+  }, []);
+
+  const handleFilterByProfessional = useCallback((profName: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      busca: profName,
+    }));
+    setActiveTab("processos");
   }, []);
 
   const handleExportCsv = useCallback(() => {
@@ -181,6 +191,21 @@ export function App() {
                 meta={dataset.meta}
                 onSelectProcess={setSelectedProcess}
                 onExportCsv={handleExportCsv}
+              />
+            )}
+            {activeTab === "financeiro" && (
+              <FinancialView
+                records={filteredRecords}
+                onFilterEixo={handleFilterEixo}
+                onFilterAssunto={handleFilterAssunto}
+                onFilterBairro={handleFilterBairro}
+                onSelectProcess={setSelectedProcess}
+              />
+            )}
+            {activeTab === "profissionais" && (
+              <ProfessionalsView
+                records={filteredRecords}
+                onFilterByProfessional={handleFilterByProfessional}
               />
             )}
           </>

@@ -253,7 +253,7 @@ export function FilterBar({
                 type="text"
                 value={filters.busca}
                 onChange={(e) => update({ busca: e.target.value })}
-                placeholder="Nº processo, bairro, uso..."
+                placeholder="Nº processo, bairro, RT..."
                 className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-7 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#075AFF] focus:outline-none focus:ring-2 focus:ring-[#075AFF]/20"
               />
               {filters.busca && (

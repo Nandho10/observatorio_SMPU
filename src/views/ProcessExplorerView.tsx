@@ -373,6 +373,15 @@ export function ProcessExplorerView({
                 {meta.quality.sanitizedUrbanParamsCount} parâmetros urbanísticos fora dos limites
                 físicos (0–100% / CA ≤ 15) foram isolados.
               </li>
+              {meta.quality.rawProfessionalsCount && meta.quality.normalizedProfessionalsCount && (
+                <li>
+                  <strong>Normalização de profissionais externos:</strong>{" "}
+                  {formatInt(meta.quality.rawProfessionalsCount)} grafias brutas de responsáveis
+                  técnicos foram unificadas em{" "}
+                  <strong>{formatInt(meta.quality.normalizedProfessionalsCount)}</strong> perfis
+                  únicos, preservando acentuação e classificação por conselho (CAU, CREA, CFT).
+                </li>
+              )}
               <li>
                 <strong>Mediana vs Média:</strong> priorizamos a mediana (P50) e o P90 nos prazos,
                 pois a distribuição é fortemente assimétrica.

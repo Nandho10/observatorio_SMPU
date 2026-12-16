@@ -126,6 +126,9 @@ export function exportFilteredCsv(records: ProcessRecord[], filename = "observat
     "Área Terreno (m²)",
     "Unidades",
     "Taxa (R$)",
+    "Tipo de Taxa",
+    "Profissional Externo (RT)",
+    "Conselho",
     "Cidade Requerente",
   ];
 
@@ -160,6 +163,9 @@ export function exportFilteredCsv(records: ProcessRecord[], filename = "observat
         r.areaTerreno !== null ? String(r.areaTerreno).replace(".", ",") : "",
         r.unidades ?? "",
         r.taxa !== null ? String(r.taxa).replace(".", ",") : "",
+        r.tipoTaxa ?? "",
+        r.profissional ?? "",
+        r.conselho ?? "",
         r.cidadeRequerente ?? "",
       ]
         .map(escapeCell)

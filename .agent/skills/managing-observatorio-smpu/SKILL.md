@@ -36,8 +36,8 @@ Copy and track this checklist whenever updating data or dashboard modules:
 
 ### 1. LGPD & Privacy-by-Design (Mandatory)
 Never export Personal Identifiable Information (PII) to `public/data/` or any client-side bundle:
-- **Drop completely:** `proprietario.0.nome-proprietario`, `proprietario.0.cpfcnpj_proprietario.cpfCnpj`, `responsavel_tecnico.0.nome_responsavel_tecnico`, `responsavel_tecnico.0.cpfcnpj_responsavel_tecnico.nomeResp`, `responsavel_tecnico.0.cpfcnpj_responsavel_tecnico.creaCauPF`, `responsavel_tecnico.0.numero_art`, `tramite.from.name`, `tramite.parecer_card.parecer_doc`, `inscricao_imobiliaria.input`, and street house numbers (`numero_imovel`).
-- **Keep anonymized attributes only:** `proprietario.0.cpfcnpj_proprietario.type` mapped strictly to `"PF"` (`cpf`) or `"PJ"` (`cnpj`).
+- **Drop completely:** `proprietario.0.nome-proprietario`, `proprietario.0.cpfcnpj_proprietario.cpfCnpj`, exact `creaCauPF` registration numbers, `responsavel_tecnico.0.numero_art`, `tramite.from.name` (internal staff), `tramite.parecer_card.parecer_doc`, `inscricao_imobiliaria.input`, and street house numbers (`numero_imovel`).
+- **Keep anonymized / public professional attributes:** `proprietario.0.cpfcnpj_proprietario.type` mapped strictly to `"PF"` (`cpf`) or `"PJ"` (`cnpj`), plus normalized external technical professional names (`responsavel_tecnico`), derived council class (`CAU`, `CREA`, `CFT/CRT`, `Escritório PJ`), and technical role (`Projeto`, `Projeto e Execução`, `Execução`).
 
 ### 2. Data Cleaning & Sanitization Rules
 See [resources/data-dictionary.md](resources/data-dictionary.md) for complete column mappings.

@@ -565,3 +565,563 @@ export function generateDynamicInsights(
 
   return insights;
 }
+
+/* ============================================================================
+ * INTELIGÊNCIA FINANCEIRA E ARRECADAÇÃO
+ * ========================================================================== */
+
+export interface FinancialSeriesPoint {
+  key: string;
+  label: string;
+  arrecadacao: number;
+  ticketMedio: number;
+  ticketMediano: number;
+  processosPagos: number;
+}
+
+export interface FinancialBreakdownItem {
+  name: string;
+  arrecadacao: number;
+  pctReceita: number;
+  processosPagos: number;
+  ticketMedio: number;
+  ticketMediano: number;
+  color?: string;
+}
+
+export interface FinancialBracket {
+  faixa: string;
+  count: number;
+  pctProcessos: number;
+  arrecadacao: number;
+  pctReceita: number;
+}
+
+export interface FinancialAnalytics {
+  arrecadacaoTotal: number;
+  processosPagos: number;
+  processosIsentos: number;
+  processosSemTaxa: number;
+  ticketMedio: number;
+  ticketMediano: number;
+  ticketP90: number;
+  maiorTaxa: number;
+  receitaPorM2: number;
+  arrecadacaoComArea: number;
+  areaComTaxa: number;
+  paretoTop10Pct: number;
+  paretoTop1Pct: number;
+  crescimentoReceita2526Pct: number | null;
+  crescimentoTicket2526Pct: number | null;
+  debitoSimCount: number;
+  debitoNaoCount: number;
+  debitoSimPct: number;
+  debitoSimReceita: number;
+  debitoNaoReceita: number;
+  pfReceita: number;
+  pfPagos: number;
+  pfTicketMedio: number;
+  pjReceita: number;
+  pjPagos: number;
+  pjTicketMedio: number;
+  porEixo: FinancialBreakdownItem[];
+  porAssunto: FinancialBreakdownItem[];
+  porTipoTaxa: FinancialBreakdownItem[];
+  porBairro: FinancialBreakdownItem[];
+  faixasValor: FinancialBracket[];
+  topArrecadacoes: ProcessRecord[];
+  insights: DynamicInsight[];
+}
+
+export function computeFinancialSeries(
+  records: ProcessRecord[],
+  granularity: Granularity
+): FinancialSeriesPoint[] {
+  const buckets = new Map<string, { label: string; sum: number; values: number[] }>();
+
+  for (const r of records) {
+    if (!r.mesAno) continue;
+    let key = r.mesAno;
+    let label = formatMonthLabel(r.mesAno);
+    if (granularity === "anual") {
+      key = String(r.ano);
+      label = String(r.ano);
+    } else if (granularity === "trimestral") {
+      const m = Number(r.mesAno.slice(5, 7));
+      const q = Math.ceil(m / 3);
+      key = `${r.ano}-T${q}`;
+      label = `${q}T/${String(r.ano).slice(2)}`;
+    }
+
+    let b = buckets.get(key);
+    if (!b) {
+      b = { label, sum: 0, values: [] };
+      buckets.set(key, b);
+    }
+    if (r.taxa !== null && r.taxa > 0) {
+      b.sum += r.taxa;
+      b.values.push(r.taxa);
+    }
+  }
+
+  return [...buckets.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([key, b]) => {
+      const n = b.values.length;
+      return {
+        key,
+        label: b.label,
+        arrecadacao: Math.round(b.sum * 100) / 100,
+        ticketMedio: n > 0 ? Math.round((b.sum / n) * 100) / 100 : 0,
+        ticketMediano: n > 0 ? Math.round(median(b.values) * 100) / 100 : 0,
+        processosPagos: n,
+      };
+    });
+}
+
+export function computeFinancialAnalytics(records: ProcessRecord[]): FinancialAnalytics {
+  const paidValues: number[] = [];
+  let arrecadacaoTotal = 0;
+  let processosIsentos = 0;
+  let processosSemTaxa = 0;
+  let arrecadacaoComArea = 0;
+  let areaComTaxa = 0;
+
+  let debitoSimCount = 0;
+  let debitoNaoCount = 0;
+  let debitoSimReceita = 0;
+  let debitoNaoReceita = 0;
+
+  let pfReceita = 0;
+  let pfPagos = 0;
+  let pjReceita = 0;
+  let pjPagos = 0;
+
+  let rec2025 = 0;
+  let n2025 = 0;
+  let rec2026 = 0;
+  let n2026 = 0;
+
+  const eixoMap = new Map<EixoTematico, { sum: number; vals: number[] }>();
+  const assuntoMap = new Map<string, { sum: number; vals: number[] }>();
+  const tipoTaxaMap = new Map<string, { sum: number; vals: number[] }>();
+  const bairroMap = new Map<string, { sum: number; vals: number[] }>();
+
+  const bracketDefs = [
+    { faixa: "Isento (R$ 0)", match: (v: number) => v === 0 },
+    { faixa: "Até R$ 50", match: (v: number) => v > 0 && v <= 50 },
+    { faixa: "R$ 51–150", match: (v: number) => v > 50 && v <= 150 },
+    { faixa: "R$ 151–500", match: (v: number) => v > 150 && v <= 500 },
+    { faixa: "R$ 501–2 mil", match: (v: number) => v > 500 && v <= 2000 },
+    { faixa: "> R$ 2 mil", match: (v: number) => v > 2000 },
+  ];
+  const bracketAcc = bracketDefs.map(() => ({ count: 0, sum: 0 }));
+
+  const addTo = <K,>(map: Map<K, { sum: number; vals: number[] }>, key: K, val: number) => {
+    const cur = map.get(key) ?? { sum: 0, vals: [] };
+    cur.sum += val;
+    cur.vals.push(val);
+    map.set(key, cur);
+  };
+
+  for (const r of records) {
+    if (r.possuiDebito === true) {
+      debitoSimCount++;
+      if (r.taxa && r.taxa > 0) debitoSimReceita += r.taxa;
+    } else if (r.possuiDebito === false) {
+      debitoNaoCount++;
+      if (r.taxa && r.taxa > 0) debitoNaoReceita += r.taxa;
+    }
+
+    if (r.taxa === null) {
+      processosSemTaxa++;
+      continue;
+    }
+
+    const bIdx = bracketDefs.findIndex((b) => b.match(r.taxa!));
+    if (bIdx >= 0) {
+      bracketAcc[bIdx].count++;
+      bracketAcc[bIdx].sum += r.taxa;
+    }
+
+    if (r.taxa === 0) {
+      processosIsentos++;
+      continue;
+    }
+
+    paidValues.push(r.taxa);
+    arrecadacaoTotal += r.taxa;
+
+    if (r.areaConstruida && r.areaConstruida > 0) {
+      arrecadacaoComArea += r.taxa;
+      areaComTaxa += r.areaConstruida;
+    }
+
+    if (r.proprietarioTipo === "PF") {
+      pfReceita += r.taxa;
+      pfPagos++;
+    } else if (r.proprietarioTipo === "PJ") {
+      pjReceita += r.taxa;
+      pjPagos++;
+    }
+
+    if (r.ano === 2025) {
+      rec2025 += r.taxa;
+      n2025++;
+    } else if (r.ano === 2026) {
+      rec2026 += r.taxa;
+      n2026++;
+    }
+
+    addTo(eixoMap, r.eixo, r.taxa);
+    addTo(assuntoMap, r.assunto, r.taxa);
+    addTo(tipoTaxaMap, r.tipoTaxa ?? "Sem classificação", r.taxa);
+    if (r.bairro) addTo(bairroMap, r.bairro, r.taxa);
+  }
+
+  const sortedPaid = [...paidValues].sort((a, b) => a - b);
+  const processosPagos = sortedPaid.length;
+  const ticketMedio = processosPagos > 0 ? arrecadacaoTotal / processosPagos : 0;
+  const ticketMediano = percentile(sortedPaid, 0.5);
+  const ticketP90 = percentile(sortedPaid, 0.9);
+  const maiorTaxa = processosPagos > 0 ? sortedPaid[sortedPaid.length - 1] : 0;
+
+  // Pareto: participação dos Top 10% e Top 1% processos de maior valor
+  const descPaid = [...sortedPaid].reverse();
+  const top10Count = Math.max(1, Math.ceil(descPaid.length * 0.1));
+  const top1Count = Math.max(1, Math.ceil(descPaid.length * 0.01));
+  const sumTop10 = descPaid.slice(0, top10Count).reduce((a, b) => a + b, 0);
+  const sumTop1 = descPaid.slice(0, top1Count).reduce((a, b) => a + b, 0);
+  const paretoTop10Pct = arrecadacaoTotal > 0 ? (sumTop10 / arrecadacaoTotal) * 100 : 0;
+  const paretoTop1Pct = arrecadacaoTotal > 0 ? (sumTop1 / arrecadacaoTotal) * 100 : 0;
+
+  const denomRec = arrecadacaoTotal || 1;
+  const toBreakdown = (
+    map: Map<string, { sum: number; vals: number[] }>,
+    limit: number,
+    withEixoColor = false
+  ): FinancialBreakdownItem[] =>
+    [...map.entries()]
+      .sort((a, b) => b[1].sum - a[1].sum)
+      .slice(0, limit)
+      .map(([name, item]) => ({
+        name,
+        arrecadacao: Math.round(item.sum * 100) / 100,
+        pctReceita: (item.sum / denomRec) * 100,
+        processosPagos: item.vals.length,
+        ticketMedio: item.vals.length > 0 ? item.sum / item.vals.length : 0,
+        ticketMediano: median(item.vals),
+        color: withEixoColor ? EIXO_COLORS[name as EixoTematico] : undefined,
+      }));
+
+  const porEixo = toBreakdown(eixoMap as Map<string, { sum: number; vals: number[] }>, 4, true);
+  const porAssunto = toBreakdown(assuntoMap, 12);
+  const porTipoTaxa = toBreakdown(tipoTaxaMap, 10);
+  const porBairro = toBreakdown(bairroMap, 12);
+
+  const totalComGuia = processosPagos + processosIsentos || 1;
+  const faixasValor: FinancialBracket[] = bracketDefs.map((b, i) => ({
+    faixa: b.faixa,
+    count: bracketAcc[i].count,
+    pctProcessos: (bracketAcc[i].count / totalComGuia) * 100,
+    arrecadacao: Math.round(bracketAcc[i].sum * 100) / 100,
+    pctReceita: (bracketAcc[i].sum / denomRec) * 100,
+  }));
+
+  const topArrecadacoes = records
+    .filter((r) => r.taxa !== null && r.taxa > 0)
+    .sort((a, b) => (b.taxa ?? 0) - (a.taxa ?? 0))
+    .slice(0, 12);
+
+  const totalDebitosConsultados = debitoSimCount + debitoNaoCount;
+  const debitoSimPct =
+    totalDebitosConsultados > 0 ? (debitoSimCount / totalDebitosConsultados) * 100 : 0;
+
+  const pfTicketMedio = pfPagos > 0 ? pfReceita / pfPagos : 0;
+  const pjTicketMedio = pjPagos > 0 ? pjReceita / pjPagos : 0;
+
+  const crescimentoReceita2526Pct =
+    rec2025 > 0 && rec2026 > 0 ? ((rec2026 - rec2025) / rec2025) * 100 : null;
+  const ticket25 = n2025 > 0 ? rec2025 / n2025 : 0;
+  const ticket26 = n2026 > 0 ? rec2026 / n2026 : 0;
+  const crescimentoTicket2526Pct =
+    ticket25 > 0 && ticket26 > 0 ? ((ticket26 - ticket25) / ticket25) * 100 : null;
+
+  const insights: DynamicInsight[] = [];
+  if (arrecadacaoTotal > 0) {
+    insights.push({
+      tag: "Concentração Pareto da Receita",
+      tone: "blue",
+      text: `Os 10% processos de maior valor concentram ${formatDec1(paretoTop10Pct)}% de toda a arrecadação (${formatDec1(paretoTop1Pct)}% apenas no 1% do topo). O ticket médio (${formatCurrencyShort(ticketMedio)}) é ${ticketMediano > 0 ? formatDec1(ticketMedio / ticketMediano) : "—"}x maior que o mediano.`,
+    });
+
+    if (pfPagos > 0 && pjPagos > 0) {
+      const pjShareRec = (pjReceita / (pfReceita + pjReceita)) * 100;
+      const pjShareVol = (pjPagos / (pfPagos + pjPagos)) * 100;
+      insights.push({
+        tag: "Efeito Pessoa Jurídica vs Física",
+        tone: "green",
+        text: `Processos de Pessoa Jurídica representam ${formatDec1(pjShareVol)}% das guias pagas com perfil identificado, mas geram ${formatDec1(pjShareRec)}% da receita (ticket médio de ${formatCurrencyShort(pjTicketMedio)} contra ${formatCurrencyShort(pfTicketMedio)} em PF).`,
+      });
+    } else if (porAssunto[0]) {
+      insights.push({
+        tag: "Principal Motor de Receita",
+        tone: "green",
+        text: `"${porAssunto[0].name}" lidera a arrecadação com ${formatCurrencyShort(porAssunto[0].arrecadacao)} (${formatDec1(porAssunto[0].pctReceita)}% do total) em ${formatInt(porAssunto[0].processosPagos)} guias pagas.`,
+      });
+    }
+
+    if (crescimentoTicket2526Pct !== null && crescimentoReceita2526Pct !== null) {
+      insights.push({
+        tag: "Evolução 2025 → 2026",
+        tone: "amber",
+        text: `De 2025 para 2026 a arrecadação variou ${crescimentoReceita2526Pct >= 0 ? "+" : ""}${formatDec1(crescimentoReceita2526Pct)}% (${formatCurrencyShort(rec2025)} → ${formatCurrencyShort(rec2026)}), impulsionada por uma variação de ${crescimentoTicket2526Pct >= 0 ? "+" : ""}${formatDec1(crescimentoTicket2526Pct)}% no ticket médio por processo pago.`,
+      });
+    } else if (totalDebitosConsultados > 0) {
+      insights.push({
+        tag: "Sinalização Fiscal Imobiliária",
+        tone: "amber",
+        text: `${formatDec1(debitoSimPct)}% dos imóveis com consulta fiscal (${formatInt(debitoSimCount)} processos) apresentaram sinalização de débito no início do trâmite, movimentando ${formatCurrencyShort(debitoSimReceita)} em taxas de licenciamento.`,
+      });
+    }
+  }
+
+  return {
+    arrecadacaoTotal,
+    processosPagos,
+    processosIsentos,
+    processosSemTaxa,
+    ticketMedio,
+    ticketMediano,
+    ticketP90,
+    maiorTaxa,
+    receitaPorM2: areaComTaxa > 0 ? arrecadacaoComArea / areaComTaxa : 0,
+    arrecadacaoComArea,
+    areaComTaxa,
+    paretoTop10Pct,
+    paretoTop1Pct,
+    crescimentoReceita2526Pct,
+    crescimentoTicket2526Pct,
+    debitoSimCount,
+    debitoNaoCount,
+    debitoSimPct,
+    debitoSimReceita,
+    debitoNaoReceita,
+    pfReceita,
+    pfPagos,
+    pfTicketMedio,
+    pjReceita,
+    pjPagos,
+    pjTicketMedio,
+    porEixo,
+    porAssunto,
+    porTipoTaxa,
+    porBairro,
+    faixasValor,
+    topArrecadacoes,
+    insights,
+  };
+}
+
+/* ============================================================================
+ * INTELIGÊNCIA DE PROFISSIONAIS EXTERNOS (RESPONSÁVEIS TÉCNICOS)
+ * ========================================================================== */
+
+export interface ProfessionalProfile {
+  nome: string;
+  conselho: string;
+  processos: number;
+  pctComRt: number;
+  areaTotal: number;
+  taxasTotal: number;
+  medianaTramite: number;
+  medianaPrefeitura: number;
+  mediaDevolucoes: number;
+  assuntoPrincipal: string;
+  vinculoPrincipal: string;
+  bairrosDistintos: number;
+}
+
+export interface ProfessionalsAnalytics {
+  totalComRt: number;
+  pctComRt: number;
+  totalProfissionaisUnicos: number;
+  concentracaoTop10Pct: number;
+  mediaDevolucoesComRt: number;
+  medianaTramiteComRt: number;
+  areaTotalComRt: number;
+  porConselho: { name: string; processos: number; profissionais: number; pct: number; area: number }[];
+  porVinculo: { name: string; count: number; pct: number }[];
+  ranking: ProfessionalProfile[];
+  insights: DynamicInsight[];
+}
+
+export function computeProfessionalsAnalytics(records: ProcessRecord[]): ProfessionalsAnalytics {
+  const withRt = records.filter((r) => r.profissional !== null);
+  const totalComRt = withRt.length;
+  const pctComRt = records.length > 0 ? (totalComRt / records.length) * 100 : 0;
+
+  const profMap = new Map<
+    string,
+    {
+      conselhos: Map<string, number>;
+      assuntos: Map<string, number>;
+      vinculos: Map<string, number>;
+      bairros: Set<string>;
+      processos: number;
+      areaTotal: number;
+      taxasTotal: number;
+      trams: number[];
+      prefs: number[];
+      devols: number[];
+    }
+  >();
+
+  const conselhoMap = new Map<string, { processos: number; profs: Set<string>; area: number }>();
+  const vinculoMap = new Map<string, number>();
+
+  let areaTotalComRt = 0;
+
+  for (const r of withRt) {
+    const nome = r.profissional!;
+    const conselho = r.conselho ?? "Outros / Não informado";
+    const vinculo = r.vinculoTecnico ?? "Não informado";
+
+    let p = profMap.get(nome);
+    if (!p) {
+      p = {
+        conselhos: new Map(),
+        assuntos: new Map(),
+        vinculos: new Map(),
+        bairros: new Set(),
+        processos: 0,
+        areaTotal: 0,
+        taxasTotal: 0,
+        trams: [],
+        prefs: [],
+        devols: [],
+      };
+      profMap.set(nome, p);
+    }
+
+    p.processos++;
+    p.conselhos.set(conselho, (p.conselhos.get(conselho) ?? 0) + 1);
+    p.assuntos.set(r.assunto, (p.assuntos.get(r.assunto) ?? 0) + 1);
+    if (r.vinculoTecnico) {
+      p.vinculos.set(r.vinculoTecnico, (p.vinculos.get(r.vinculoTecnico) ?? 0) + 1);
+    }
+    if (r.bairro) p.bairros.add(r.bairro);
+    if (r.areaConstruida) {
+      p.areaTotal += r.areaConstruida;
+      areaTotalComRt += r.areaConstruida;
+    }
+    if (r.taxa && r.taxa > 0) p.taxasTotal += r.taxa;
+    p.trams.push(r.tempoTramite);
+    p.prefs.push(r.tempoPrefeitura);
+    p.devols.push(r.devolucoes);
+
+    const cm = conselhoMap.get(conselho) ?? { processos: 0, profs: new Set(), area: 0 };
+    cm.processos++;
+    cm.profs.add(nome);
+    if (r.areaConstruida) cm.area += r.areaConstruida;
+    conselhoMap.set(conselho, cm);
+
+    vinculoMap.set(vinculo, (vinculoMap.get(vinculo) ?? 0) + 1);
+  }
+
+  const topKey = (m: Map<string, number>, fallback = "—") => {
+    let best = fallback;
+    let max = -1;
+    for (const [k, v] of m.entries()) {
+      if (v > max) {
+        max = v;
+        best = k;
+      }
+    }
+    return best;
+  };
+
+  const denomRt = totalComRt || 1;
+  const ranking: ProfessionalProfile[] = [...profMap.entries()]
+    .map(([nome, p]) => ({
+      nome,
+      conselho: topKey(p.conselhos, "Outros / Não informado"),
+      processos: p.processos,
+      pctComRt: (p.processos / denomRt) * 100,
+      areaTotal: Math.round(p.areaTotal),
+      taxasTotal: Math.round(p.taxasTotal * 100) / 100,
+      medianaTramite: Math.round(median(p.trams)),
+      medianaPrefeitura: Math.round(median(p.prefs)),
+      mediaDevolucoes: Math.round(mean(p.devols) * 10) / 10,
+      assuntoPrincipal: topKey(p.assuntos),
+      vinculoPrincipal: topKey(p.vinculos, "Projeto"),
+      bairrosDistintos: p.bairros.size,
+    }))
+    .sort((a, b) => b.processos - a.processos);
+
+  const top10Sum = ranking.slice(0, 10).reduce((acc, p) => acc + p.processos, 0);
+  const concentracaoTop10Pct = totalComRt > 0 ? (top10Sum / totalComRt) * 100 : 0;
+
+  const porConselho = [...conselhoMap.entries()]
+    .map(([name, c]) => ({
+      name,
+      processos: c.processos,
+      profissionais: c.profs.size,
+      pct: (c.processos / denomRt) * 100,
+      area: Math.round(c.area),
+    }))
+    .sort((a, b) => b.processos - a.processos);
+
+  const porVinculo = [...vinculoMap.entries()]
+    .map(([name, count]) => ({
+      name,
+      count,
+      pct: (count / denomRt) * 100,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const insights: DynamicInsight[] = [];
+  if (ranking.length > 0) {
+    const leader = ranking[0];
+    insights.push({
+      tag: "Profissional Mais Atuante",
+      tone: "blue",
+      text: `${leader.nome} (${leader.conselho}) lidera o recorte com ${formatInt(leader.processos)} processos deferidos (${formatDec1(leader.pctComRt)}% do volume com RT) e ${formatArea(leader.areaTotal)} licenciados.`,
+    });
+
+    const topConselho = porConselho[0];
+    if (topConselho) {
+      insights.push({
+        tag: "Concentração e Conselho",
+        tone: "teal",
+        text: `Os 10 profissionais mais atuantes respondem por ${formatDec1(concentracaoTop10Pct)}% dos processos com RT. O segmento ${topConselho.name} lidera com ${formatInt(topConselho.processos)} deferimentos (${formatDec1(topConselho.pct)}%) distribuídos em ${formatInt(topConselho.profissionais)} profissionais.`,
+      });
+    }
+
+    const lowDevolCandidate = ranking
+      .filter((p) => p.processos >= 15)
+      .sort((a, b) => a.mediaDevolucoes - b.mediaDevolucoes)[0];
+    if (lowDevolCandidate) {
+      insights.push({
+        tag: "Referência em Qualidade Técnica",
+        tone: "green",
+        text: `Entre os profissionais de alto volume (≥ 15 processos), ${lowDevolCandidate.nome} apresenta a menor média de devoluções (${formatDec1(lowDevolCandidate.mediaDevolucoes)} comunique-se/processo) e mediana de ${lowDevolCandidate.medianaTramite} dias.`,
+      });
+    }
+  }
+
+  return {
+    totalComRt,
+    pctComRt,
+    totalProfissionaisUnicos: ranking.length,
+    concentracaoTop10Pct,
+    mediaDevolucoesComRt: mean(withRt.map((r) => r.devolucoes)),
+    medianaTramiteComRt: median(withRt.map((r) => r.tempoTramite)),
+    areaTotalComRt,
+    porConselho,
+    porVinculo,
+    ranking,
+    insights,
+  };
+}
+
