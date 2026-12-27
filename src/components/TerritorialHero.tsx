@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { DatasetMeta, FilterState, ProcessRecord } from "../types/observatorio";
 import { computeExecutiveKpis } from "../lib/analytics";
 import { countActiveFilters } from "../lib/dataset";
-import { formatArea, formatCurrencyShort, formatDays, formatInt } from "../lib/format";
+import { formatArea, formatCurrencyShort, formatDays, formatDec1, formatInt } from "../lib/format";
 
 interface TerritorialHeroProps {
   meta: DatasetMeta;
@@ -21,6 +21,28 @@ export function TerritorialHero({
   const activeFilterCount = countActiveFilters(filters);
   const base = import.meta.env.BASE_URL;
 
+  const sliceCoverage = useMemo(() => {
+    const bairros = new Set<string>();
+    const assuntos = new Set<string>();
+    for (const r of filteredRecords) {
+      if (r.bairro) bairros.add(r.bairro);
+      if (r.assunto) assuntos.add(r.assunto);
+    }
+    return {
+      bairrosCount: bairros.size,
+      assuntosCount: assuntos.size,
+    };
+  }, [filteredRecords]);
+
+  const periodRange = useMemo(() => {
+    const minYear = meta.dateRange.closedMin?.slice(0, 4);
+    const maxYear = meta.dateRange.closedMax?.slice(0, 4);
+    if (minYear && maxYear) {
+      return minYear === maxYear ? minYear : `${minYear}–${maxYear}`;
+    }
+    return "série histórica";
+  }, [meta.dateRange]);
+
   const scopeLabel = useMemo(() => {
     const parts: string[] = [];
     if (filters.ano !== "todos") parts.push(`Ano ${filters.ano}`);
@@ -31,9 +53,17 @@ export function TerritorialHero({
     if (filters.proprietarioTipo !== "todos") {
       parts.push(filters.proprietarioTipo === "PF" ? "Pessoa Física" : "Pessoa Jurídica");
     }
+    if (filters.profissional !== "todos") parts.push(`RT: ${filters.profissional}`);
     if (filters.busca.trim()) parts.push(`"${filters.busca.trim()}"`);
-    return parts.length > 0 ? parts.join(" · ") : "Base completa consolidada (2023–2026)";
-  }, [filters]);
+    return parts.length > 0 ? parts.join(" · ") : `Base completa consolidada (${periodRange})`;
+  }, [filters, periodRange]);
+
+  const bairrosLabel = `${formatInt(sliceCoverage.bairrosCount)} ${
+    sliceCoverage.bairrosCount === 1 ? "bairro" : "bairros"
+  }`;
+  const assuntosLabel = `${formatInt(sliceCoverage.assuntosCount)} ${
+    sliceCoverage.assuntosCount === 1 ? "assunto" : "assuntos"
+  }`;
 
   return (
     <section
@@ -62,60 +92,67 @@ export function TerritorialHero({
         />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:py-7">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-6 lg:py-7">
+        <div className="flex flex-col justify-between gap-4 sm:gap-6 lg:flex-row lg:items-end">
           {/* Bloco editorial esquerdo (Lead + Support) */}
           <div className="max-w-2xl">
             <div className="hero-decoration flex flex-wrap items-center gap-2">
-              <span className="eyebrow-label inline-flex items-center gap-1.5 rounded-full border border-[#27CCFF]/30 bg-[#075AFF]/25 px-2.5 py-0.5 text-[#27CCFF]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#27CCFF]" />
+              <span className="eyebrow-label inline-flex items-center gap-1.5 rounded-full border border-[#27CCFF]/35 bg-[#041B4D]/75 px-3 py-0.5 text-[#9AE8FF]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#27CCFF]" aria-hidden="true" />
                 Prefeitura de Itaquaquecetuba · SMPU
               </span>
               {activeFilterCount > 0 && (
-                <span className="inline-flex items-center rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 tabular-nums">
+                <span className="inline-flex items-center rounded-full border border-amber-300/40 bg-[#041B4D]/80 px-2.5 py-0.5 text-xs font-semibold text-amber-200 tabular-nums">
                   Recorte ativo: {formatInt(filteredRecords.length)} de {formatInt(allRecordsCount)}
                 </span>
               )}
             </div>
 
-            <h1 className="hero-lead display-heading mt-2.5 text-[1.55rem] font-extrabold text-white sm:text-[1.95rem] lg:text-[2.2rem]">
+            <h1 className="hero-lead display-heading mt-2 text-[1.45rem] font-extrabold text-white sm:mt-2.5 sm:text-[1.95rem] lg:text-[2.2rem]">
               Observatório do Licenciamento Urbano
             </h1>
 
-            <p className="hero-support mt-1.5 max-w-xl text-xs leading-relaxed text-blue-100/80 sm:text-[13px]">
+            <p className="hero-support mt-1.5 max-w-xl text-xs leading-relaxed text-blue-100 sm:text-[13px]">
               Inteligência territorial, eficiência de prazos, arrecadação e atuação técnica sobre os processos <strong className="font-semibold text-white">deferidos</strong> no Aprova Digital.{" "}
-              <span className="text-[#27CCFF]/95">{scopeLabel}</span>.
+              <span className="font-medium text-[#9AE8FF]">{scopeLabel}</span>.
             </p>
           </div>
 
-          {/* 3 Números-Âncora Monumentais (Hairline editorial) */}
-          <div className="hero-support grid shrink-0 grid-cols-3 gap-4 border-t border-white/15 pt-4 sm:gap-6 lg:border-t-0 lg:pt-0">
+          {/* 3 Números-Âncora Monumentais (2+1 no mobile para zero overflow, 3 colunas a partir de sm) */}
+          <div className="hero-support grid shrink-0 grid-cols-2 gap-x-4 gap-y-3 border-t border-white/15 pt-3.5 sm:grid-cols-3 sm:gap-6 sm:pt-4 lg:border-t-0 lg:pt-0">
             <div className="min-w-0">
-              <p className="eyebrow-label text-blue-200/75">Deferidos</p>
-              <p className="display-metric mt-1 whitespace-nowrap text-2xl font-extrabold text-white sm:text-[1.85rem] xl:text-[2rem]">
-                {formatInt(kpis.total)}
-              </p>
-              <p className="mt-1 truncate text-[11px] text-blue-200/75 tabular-nums">
-                {formatInt(meta.quality.normalizedNeighborhoodsCount)} bairros · 45 assuntos
+              <p className="eyebrow-label text-blue-100">Deferidos</p>
+              <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                <p className="display-metric text-[clamp(1.35rem,5.4vw,2rem)] font-extrabold whitespace-nowrap text-white">
+                  {formatInt(kpis.total)}
+                </p>
+                {kpis.crescimento2024Para2025Pct !== null && (
+                  <span className="inline-flex items-center rounded-md border border-[#27CCFF]/40 bg-[#041B4D]/80 px-1.5 py-0.5 text-xs font-semibold text-[#9AE8FF] tabular-nums">
+                    +{formatDec1(kpis.crescimento2024Para2025Pct)}% 24→25
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 truncate text-xs text-blue-100 tabular-nums">
+                {bairrosLabel} · {assuntosLabel}
               </p>
             </div>
 
             <div className="min-w-0 border-l border-white/15 pl-4 sm:pl-5">
-              <p className="eyebrow-label text-blue-200/75">Mediana Pref.</p>
-              <p className="display-metric mt-1 whitespace-nowrap text-2xl font-extrabold text-[#27CCFF] sm:text-[1.85rem] xl:text-[2rem]">
+              <p className="eyebrow-label text-blue-100">Mediana Pref.</p>
+              <p className="display-metric mt-1 text-[clamp(1.35rem,5.4vw,2rem)] font-extrabold whitespace-nowrap text-[#7CE0FF]">
                 {formatDays(kpis.medianaPrefeitura)}
               </p>
-              <p className="mt-1 truncate text-[11px] text-blue-200/75 tabular-nums">
+              <p className="mt-1 truncate text-xs text-blue-100 tabular-nums">
                 Trâmite total: {formatDays(kpis.medianaTramite)}
               </p>
             </div>
 
-            <div className="min-w-0 border-l border-white/15 pl-4 sm:pl-5">
-              <p className="eyebrow-label text-blue-200/75">Arrecadação</p>
-              <p className="display-metric mt-1 whitespace-nowrap text-2xl font-extrabold text-white sm:text-[1.85rem] xl:text-[2rem]">
+            <div className="col-span-2 min-w-0 border-t border-white/15 pt-3 sm:col-span-1 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
+              <p className="eyebrow-label text-blue-100">Arrecadação</p>
+              <p className="display-metric mt-1 text-[clamp(1.35rem,5.4vw,2rem)] font-extrabold whitespace-nowrap text-white">
                 {formatCurrencyShort(kpis.taxasTotal)}
               </p>
-              <p className="mt-1 truncate text-[11px] text-blue-200/75 tabular-nums">
+              <p className="mt-1 truncate text-xs text-blue-100 tabular-nums">
                 {formatArea(kpis.areaConstruidaTotal)} licenciados
               </p>
             </div>

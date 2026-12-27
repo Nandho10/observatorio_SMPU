@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T15:14:00-03:00",
+  "title": "Design System: Observatório do Licenciamento Urbano de Itaquaquecetuba",
+  "extensions": {
+    "colorMeta": {
+      "azul-abissal": {
+        "role": "primary",
+        "displayName": "Azul Abissal",
+        "canonical": "#041b4d",
+        "tonalRamp": ["#020b21", "#041b4d", "#082b73", "#123f99", "#285bbf", "#5784db", "#9ab7ef", "#e4ecfc"]
+      },
+      "azul-impresso": {
+        "role": "primary",
+        "displayName": "Azul Impresso",
+        "canonical": "#063798",
+        "tonalRamp": ["#031947", "#063798", "#0b46c5", "#1c5fe0", "#457ff0", "#7ba6f7", "#b8d0fb", "#ebf2fe"]
+      },
+      "azul-cobalto": {
+        "role": "primary",
+        "displayName": "Azul Cobalto",
+        "canonical": "#0b46c5",
+        "tonalRamp": ["#051e57", "#08318c", "#0b46c5", "#2460e0", "#4f82f0", "#82a8f7", "#bcd2fb", "#eef3fe"]
+      },
+      "azul-digital": {
+        "role": "primary",
+        "displayName": "Azul Digital",
+        "canonical": "#075aff",
+        "tonalRamp": ["#032366", "#053da8", "#075aff", "#337aff", "#669cff", "#99bdff", "#ccdeff", "#edf4ff"]
+      },
+      "ciano-vivo": {
+        "role": "secondary",
+        "displayName": "Ciano Vivo",
+        "canonical": "#00b5ff",
+        "tonalRamp": ["#00334d", "#005c85", "#0088c2", "#00b5ff", "#38c7ff", "#75d9ff", "#b5ebff", "#e8f8ff"]
+      },
+      "ciano-geodesico": {
+        "role": "secondary",
+        "displayName": "Ciano Geodésico",
+        "canonical": "#27ccff",
+        "tonalRamp": ["#063447", "#0c5d7d", "#148bb8", "#27ccff", "#5ad9ff", "#8ee5ff", "#c4f2ff", "#edfaff"]
+      },
+      "eixo-solo": {
+        "role": "tertiary",
+        "displayName": "Verde-Petróleo Solo",
+        "canonical": "#0d9488",
+        "tonalRamp": ["#042f2e", "#115e59", "#0f766e", "#0d9488", "#14b8a6", "#5eead4", "#99f6e4", "#f0fdfa"]
+      },
+      "eixo-ambiente": {
+        "role": "tertiary",
+        "displayName": "Verde Esmeralda Ambiente",
+        "canonical": "#16a34a",
+        "tonalRamp": ["#052e16", "#14532d", "#15803d", "#16a34a", "#22c55e", "#4ade80", "#bbf7d0", "#f0fdf4"]
+      },
+      "eixo-gestao": {
+        "role": "tertiary",
+        "displayName": "Âmbar Gestão",
+        "canonical": "#d97706",
+        "tonalRamp": ["#451a03", "#78350f", "#b45309", "#d97706", "#f59e0b", "#fbbf24", "#fde68a", "#fffbeb"]
+      },
+      "alerta-debito": {
+        "role": "tertiary",
+        "displayName": "Vermelho Alerta Débito",
+        "canonical": "#dc2626",
+        "tonalRamp": ["#450a0a", "#7f1d1d", "#b91c1c", "#dc2626", "#ef4444", "#f87171", "#fecaca", "#fef2f2"]
+      },
+      "papel-cartografico": {
+        "role": "neutral",
+        "displayName": "Papel Cartográfico",
+        "canonical": "#f3f6fb",
+        "tonalRamp": ["#1e293b", "#334155", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#f3f6fb", "#ffffff"]
+      },
+      "superficie-pura": {
+        "role": "neutral",
+        "displayName": "Superfície Pura",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#0b152a", "#1e293b", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#f1f5f9", "#ffffff"]
+      },
+      "tinta-profunda": {
+        "role": "neutral",
+        "displayName": "Tinta Profunda",
+        "canonical": "#0b152a",
+        "tonalRamp": ["#050a14", "#0b152a", "#172542", "#2b3d5f", "#4b5a73", "#7c8ba3", "#b8c3d4", "#edf1f7"]
+      },
+      "tinta-secundaria": {
+        "role": "neutral",
+        "displayName": "Tinta Secundária",
+        "canonical": "#4b5a73",
+        "tonalRamp": ["#111827", "#243044", "#37455c", "#4b5a73", "#6c7a93", "#98a4b8", "#cad2df", "#f1f4f9"]
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta Suave",
+        "canonical": "#6c7a93",
+        "tonalRamp": ["#1f2937", "#374151", "#526077", "#6c7a93", "#8b97ad", "#b1bacb", "#d8dee9", "#f4f6fa"]
+      },
+      "controle-mapa": {
+        "role": "neutral",
+        "displayName": "Controle Mapa GEOITAQUA",
+        "canonical": "#5c5c5c",
+        "tonalRamp": ["#1a1a1a", "#333333", "#4a4a4a", "#5c5c5c", "#787878", "#9e9e9e", "#cccccc", "#f2f2f2"]
+      },
+      "controle-mapa-hover": {
+        "role": "neutral",
+        "displayName": "Controle Mapa Hover",
+        "canonical": "#4a4a4a",
+        "tonalRamp": ["#141414", "#292929", "#3b3b3b", "#4a4a4a", "#666666", "#8c8c8c", "#bdbdbd", "#ebebeb"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Territorial",
+        "purpose": "Título principal na Faixa Editorial Territorial e assinatura institucional da Secretaria."
+      },
+      "metric": {
+        "displayName": "Métrica Tabular",
+        "purpose": "Números-âncora do Hero e valores principais de KPI cards com alinhamento tabular rigoroso."
+      },
+      "headline": {
+        "displayName": "Cabeçalho de Cartão",
+        "purpose": "Títulos de gráficos, tabelas, Drawer de detalhes e seções metodológicas."
+      },
+      "body": {
+        "displayName": "Corpo de Interface",
+        "purpose": "Subtítulos, insights dinâmicos, listas, células tabulares e texto explicativo."
+      },
+      "label": {
+        "displayName": "Eyebrow / Rótulo",
+        "purpose": "Rótulos em caixa alta de KPIs, cabeçalhos de tabela e categorias institucionais."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgba(4, 27, 77, 0.04), 0 4px 14px -4px rgba(4, 27, 77, 0.05)",
+        "purpose": "Elevação arquitetônica estática em repouso para KPIs e ChartCards."
+      },
+      {
+        "name": "shadow-featured",
+        "value": "0 8px 24px -8px rgba(4, 27, 77, 0.35)",
+        "purpose": "Presença destacada para o KPI âncora azul-profundo em cada visão."
+      },
+      {
+        "name": "shadow-popover",
+        "value": "0 4px 12px rgba(4, 27, 77, 0.08), 0 18px 40px -10px rgba(4, 27, 77, 0.18)",
+        "purpose": "Separação de camadas para o popover de Filtros Avançados e popups do mapa."
+      },
+      {
+        "name": "shadow-drawer",
+        "value": "-12px 0 40px rgba(4, 27, 77, 0.22)",
+        "purpose": "Profundidade lateral da gaveta física de raio-x do processo."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Curva forte padrão para press feedback, popovers e entradas de superfície."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Movimento em tela para o indicador contínuo de abas via clip-path."
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Curva física estilo iOS/Vaul para abertura e fechamento do Drawer lateral."
+      },
+      {
+        "name": "duration-press",
+        "value": "160ms",
+        "purpose": "Feedback tátil instantâneo (:active scale 0.97) em botões e chips."
+      },
+      {
+        "name": "duration-fast",
+        "value": "250ms",
+        "purpose": "Transição do indicador de abas via clip-path."
+      },
+      {
+        "name": "duration-drawer-open",
+        "value": "420ms",
+        "purpose": "Entrada lateral da gaveta de detalhes do processo (saída assimétrica em 350ms)."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" },
+      { "name": "container-max", "value": "1440px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação primária em Azul Digital usada para Exportar CSV e confirmação de filtros.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" y1=\"15\" x2=\"12\" y2=\"3\"/></svg><span>Exportar CSV</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid rgba(39, 204, 255, 0.35); border-radius: 8px; background: var(--primary-color, #075aff); color: #ffffff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease; } .ds-btn-primary:hover { background: #1a68ff; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid #27ccff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Navbar Ghost Action",
+      "kind": "button",
+      "refersTo": "button-navbar-ghost",
+      "description": "Botão translúcido secundário sobre a barra institucional azul-profundo.",
+      "html": "<div class=\"ds-dark-stage\"><button type=\"button\" class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#27ccff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/></svg><span>Metodologia &amp; LGPD</span></button></div>",
+      "css": ".ds-dark-stage { display: inline-flex; padding: 10px 14px; border-radius: 12px; background: linear-gradient(90deg, #041b4d 0%, #063798 100%); } .ds-btn-ghost { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 8px; background: rgba(255, 255, 255, 0.09); color: #ffffff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease; } .ds-btn-ghost:hover { background: rgba(255, 255, 255, 0.16); } .ds-btn-ghost:active { transform: scale(0.97); } .ds-btn-ghost:focus-visible { outline: 2px solid #27ccff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Active Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-active",
+      "description": "Pílula removível exibida na Command Dock apenas quando há recorte ativo.",
+      "html": "<button type=\"button\" class=\"ds-chip\"><span>Eixo: Obras e Edificações</span><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#075aff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; border: 1px solid rgba(7, 90, 255, 0.25); background: rgba(7, 90, 255, 0.07); color: var(--primary-dark, #063798); font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease; } .ds-chip:hover { background: rgba(7, 90, 255, 0.15); } .ds-chip:active { transform: scale(0.97); } .ds-chip:focus-visible { outline: 2px solid #075aff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Quick Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Campo de busca rápida da Command Dock com atalho instantâneo de teclado '/'.",
+      "html": "<div class=\"ds-search-wrap\"><svg class=\"ds-search-ico\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"text\" class=\"ds-search-input\" placeholder=\"Buscar processo, bairro...\" /><kbd class=\"ds-kbd\">/</kbd></div>",
+      "css": ".ds-search-wrap { position: relative; width: 256px; font-family: 'Inter', sans-serif; } .ds-search-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; } .ds-search-input { width: 100%; height: 32px; padding: 0 34px 0 32px; border: 1px solid rgba(203, 213, 225, 0.9); border-radius: 8px; background: #ffffff; color: #0b152a; font-size: 12px; outline: none; transition: border-color 150ms ease; } .ds-search-input:focus { border-color: #075aff; box-shadow: 0 0 0 2px rgba(7, 90, 255, 0.2); } .ds-kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 1px 6px; border: 1px solid #e2e8f0; border-radius: 4px; background: #f8fafc; color: #94a3b8; font-family: ui-monospace, monospace; font-size: 10px; }"
+    },
+    {
+      "name": "Editorial KPI Card",
+      "kind": "card",
+      "refersTo": "card-editorial",
+      "description": "Cartão arquitetônico padrão para indicadores sem filete colorido genérico no topo.",
+      "html": "<article class=\"ds-kpi\"><div class=\"ds-kpi-head\"><span class=\"ds-kpi-label\">ANÁLISE PREFEITURA</span><span class=\"ds-kpi-icon\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/></svg></span></div><div class=\"ds-kpi-row\"><strong class=\"ds-kpi-value\">13 dias</strong><span class=\"ds-kpi-badge\">70,0% do tempo</span></div><p class=\"ds-kpi-sub\">Requerente: mediana 6d · 3,7 devol.</p></article>",
+      "css": ".ds-kpi { width: 240px; padding: 16px; border-radius: 16px; border: 1px solid rgba(6, 55, 152, 0.09); background: #ffffff; box-shadow: 0 1px 2px rgba(4, 27, 77, 0.04), 0 4px 14px -4px rgba(4, 27, 77, 0.05); font-family: 'Inter', sans-serif; transition: border-color 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-kpi:hover { border-color: rgba(6, 55, 152, 0.18); transform: translateY(-1px); } .ds-kpi-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; } .ds-kpi-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; } .ds-kpi-icon { width: 32px; height: 32px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: rgba(13, 148, 136, 0.08); color: #0d9488; } .ds-kpi-row { margin-top: 12px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .ds-kpi-value { font-family: 'Sora', 'Inter', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: #0b152a; font-variant-numeric: tabular-nums; } .ds-kpi-badge { padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(7, 90, 255, 0.2); background: rgba(7, 90, 255, 0.08); color: #063798; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-kpi-sub { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: #64748b; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Featured Anchor KPI Card",
+      "kind": "card",
+      "refersTo": "card-featured",
+      "description": "Cartão âncora azul-profundo usado uma vez por visão para quebrar a monotonia do Bento Grid.",
+      "html": "<article class=\"ds-kpi-feat\"><div class=\"ds-kpi-feat-head\"><span class=\"ds-kpi-feat-label\">ARRECADAÇÃO TOTAL</span><span class=\"ds-kpi-feat-icon\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/></svg></span></div><div class=\"ds-kpi-feat-row\"><strong class=\"ds-kpi-feat-val\">R$ 2,52 mi</strong><span class=\"ds-kpi-feat-badge\">+13,8% 25→26</span></div><p class=\"ds-kpi-feat-sub\">Exato: R$ 2.524.933,26</p></article>",
+      "css": ".ds-kpi-feat { width: 240px; padding: 16px; border-radius: 16px; border: 1px solid rgba(39, 204, 255, 0.25); background: linear-gradient(135deg, #041b4d 0%, #063798 54%, #0b46c5 100%); box-shadow: 0 8px 24px -8px rgba(4, 27, 77, 0.35); color: #ffffff; font-family: 'Inter', sans-serif; } .ds-kpi-feat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; } .ds-kpi-feat-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(191, 219, 254, 0.85); } .ds-kpi-feat-icon { width: 32px; height: 32px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.12); color: #27ccff; border: 1px solid rgba(255, 255, 255, 0.15); } .ds-kpi-feat-row { margin-top: 12px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .ds-kpi-feat-val { font-family: 'Sora', 'Inter', sans-serif; font-size: 27px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: #ffffff; font-variant-numeric: tabular-nums; } .ds-kpi-feat-badge { padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.15); color: #6ee7b7; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-kpi-feat-sub { margin: 8px 0 0; font-size: 11.5px; color: rgba(219, 234, 254, 0.8); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Clip-Path Tab Navigation",
+      "kind": "nav",
+      "refersTo": "nav-tab-active",
+      "description": "Barra de abas em pílula com indicador ativo contínuo em Azul Impresso e ícone Ciano Geodésico.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button type=\"button\" class=\"ds-tab ds-tab-active\" aria-selected=\"true\">Visão Executiva</button><button type=\"button\" class=\"ds-tab\">Eficiência e Prazos</button><button type=\"button\" class=\"ds-tab\">Financeiro</button><button type=\"button\" class=\"ds-tab\">Profissionais</button></div>",
+      "css": ".ds-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(226, 232, 240, 0.65); font-family: 'Inter', sans-serif; } .ds-tab { border: none; background: transparent; color: #475569; padding: 8px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms ease; } .ds-tab:hover { color: #0f172a; } .ds-tab:active { transform: scale(0.97); } .ds-tab-active { background: #063798; color: #ffffff; } .ds-tab-active:hover { color: #ffffff; }"
+    },
+    {
+      "name": "GEOITAQUA Map Control Button",
+      "kind": "custom",
+      "refersTo": "map-control",
+      "description": "Botão físico quadrado cinza-escuro obrigatório do guia GEOITAQUA sobreposto ao mapa Leaflet.",
+      "html": "<button type=\"button\" class=\"ds-map-btn\" aria-label=\"Meu Local (Zoom 16)\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/></svg></button>",
+      "css": ".ds-map-btn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14); background: #5c5c5c; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-map-btn:hover { background: #4a4a4a; } .ds-map-btn:active { transform: scale(0.96); } .ds-map-btn:focus-visible { outline: 2px solid #00b5ff; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Sala de Comando Territorial",
+    "overview": "O sistema visual do Observatório traduz o rigor técnico da Secretaria Municipal de Planejamento Urbano (SMPU) e do ecossistema GEOITAQUA em um instrumento executivo de precisão cartográfica. Em vez de recorrer a templates administrativos genéricos, bordas coloridas repetitivas ou efeitos neon artificiais, a interface constrói autoridade por contraste arquitetônico: uma faixa territorial em azul profundo com grade cartográfica e o contorno vetorial oficial de Itaquaquecetuba ancora a abertura, entregando o protagonismo abaixo para superfícies claras limpas sobre papel cartográfico frio.\n\nA experiência é autoritativa, precisa e calma. Projetada para reuniões executivas com Prefeito, Secretário, coordenadores e apresentações a investidores, ela equilibra alta densidade analítica com respiro visual deliberado. Cada interação física — resposta imediata no toque, transição contínua de abas por clip-path, popover de filtros ancorado ao gatilho e gaveta lateral arrastável — reforça a sensação de um instrumento calibrado, mantendo os dados funcionais totalmente estáveis durante a leitura.",
+    "keyCharacteristics": [
+      "Contraste estrutural entre a rampa oficial azul-profundo da Prefeitura de Itaquaquecetuba e cartões arquitetônicos brancos sobre papel cartográfico.",
+      "Tipografia óptica combinando Sora (títulos, marca institucional e métricas tabulares) com Inter (interface, rótulos e tabelas).",
+      "Materiais translúcidos reservados estritamente ao chrome flutuante (Navbar e Command Dock) e ao scrim do Drawer.",
+      "Movimento tátil, confiante e contido: curvas fortes de desaceleração, zero animação sobre gráficos durante filtragem e degradação gentil para transparência e movimento reduzidos."
+    ],
+    "rules": [
+      {
+        "name": "The Territorial Contrast Rule",
+        "body": "Superfícies azul-profundo (#041b4d a #0b46c5) existem exclusivamente para ancorar identidade, hierarquia de topo (Navbar, Hero, Drawer header, KPI featured) e overlays informativos (tooltips e toasts); todo o espaço analítico principal permanece claro sobre Papel Cartográfico (#f3f6fb) e Superfície Pura (#ffffff).",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Stripe Card Rule",
+        "body": "Cartões de KPI nunca usam faixas coloridas de 3px coladas no topo para sinalizar categoria. A cor semântica vive com discrição no container translúcido do ícone (12% de opacidade da cor de acento) ou no cartão featured inteiro.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single-Ramp Brand Rule",
+        "body": "Nenhum tom violeta, roxo ou gradiente neon estranho ao manual PMI/GEOITAQUA pode entrar na interface. Toda cor decorativa nasce da rampa oficial de 5 azuis; cores terciárias só entram quando carregam significado analítico explícito.",
+        "section": "colors"
+      },
+      {
+        "name": "The Optical Tracking Rule",
+        "body": "Quanto maior o número ou título em Sora, mais negativo o tracking (-0.03em em métricas e display); rótulos pequenos em caixa alta recebem tracking positivo (+0.08em); o corpo de leitura permanece neutro (0em).",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Integrity Rule",
+        "body": "Todo indicador numérico, percentual, valor monetário em reais, data, contagem e coluna de tabela usa obrigatoriamente font-variant-numeric: tabular-nums para manter alinhamento vertical perfeito durante filtragem cruzada.",
+        "section": "typography"
+      },
+      {
+        "name": "The Static Shadow Rule",
+        "body": "Nunca animar box-shadow em hover ou transição de estado (evita repaint por frame). Em hover de ponteiro fino (@media (hover: hover) and (pointer: fine)), cartões elevam apenas a nitidez da borda hairline e deslocam -1px via transform.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Single Glass Layer Rule",
+        "body": "Materiais translúcidos nunca são empilhados um sobre o outro. Navbar e Command Dock flutuam sobre o conteúdo opaco rolando abaixo; o popover de filtros sobre a Dock é sempre opaco (#ffffff) para preservar contraste máximo.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve a sequência oficial de marca na Navbar (Brasao_prefeitura.png → Secretaria de / Planejamento / Urbano em 3 linhas Sora → divisor → logo_geo_modo_escuro.png) e oculte o logo GEOITAQUA, divisor e rótulos de botões abaixo de 768px.",
+      "Do use Sora com tracking negativo (-0.03em) e tabular-nums em todo KPI e número-âncora, e Inter em textos corridos e tabelas.",
+      "Do mantenha isAnimationActive={false} em séries Recharts para que trocas de filtro atualizem gráficos instantaneamente sem distração.",
+      "Do aplique o tooltip escuro unificado (#041b4d/95 com rótulo #27ccff) em todos os gráficos para manter coesão visual entre as 7 abas.",
+      "Do restrinja transições a transform, opacity, clip-path e mudanças discretas de cor/borda usando as curvas customizadas (--ease-out, --ease-in-out, --ease-drawer), com suporte simultâneo a prefers-reduced-motion (cross-fade gentil) e prefers-reduced-transparency."
+    ],
+    "donts": [
+      "Don't adicione filetes coloridos de 3px no topo dos cards nem use transition: all ou box-shadow animado em hover.",
+      "Don't use scale(0) em entradas de popover/modal, ease-in em elementos de UI ou stagger em linhas de tabela e trocas frequentes de aba.",
+      "Don't anime ações disparadas por teclado (como atalho '/' da busca ou Escape para fechar overlays).",
+      "Don't introduza paletas violetas, glows neon decorativos ou fontes fora do pareamento oficial Sora + Inter.",
+      "Don't exponha campos PII (CPF/CNPJ, nomes de proprietários, servidores internos, números de registro CREA/CAU ou ARTs) em componentes, tooltips, drawers ou exportações CSV."
+    ]
+  }
+}

@@ -14,12 +14,9 @@ import {
 } from "recharts";
 import {
   AlertTriangle,
-  Banknote,
   ExternalLink,
   PieChart as PieIcon,
   Receipt,
-  Ruler,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import type { EixoTematico, ProcessRecord } from "../types/observatorio";
@@ -48,17 +45,20 @@ import {
 
 interface FinancialViewProps {
   records: ProcessRecord[];
+  activeEixo: string;
+  activeAssunto: string;
+  activeBairro: string;
   onFilterEixo: (eixo: EixoTematico) => void;
   onFilterAssunto: (assunto: string) => void;
   onFilterBairro: (bairro: string) => void;
   onSelectProcess: (proc: ProcessRecord) => void;
 }
 
-const INSIGHT_TONE: Record<string, string> = {
-  blue: "border-blue-200/80 bg-blue-50/50 text-[#063798]",
-  teal: "border-teal-200/80 bg-teal-50/50 text-teal-900",
-  green: "border-emerald-200/80 bg-emerald-50/50 text-emerald-900",
-  amber: "border-amber-200/80 bg-amber-50/50 text-amber-900",
+const INSIGHT_DOT: Record<string, string> = {
+  blue: "bg-[#075AFF]",
+  teal: "bg-[#0D9488]",
+  green: "bg-[#16A34A]",
+  amber: "bg-[#D97706]",
 };
 
 const BRACKET_COLORS = [
@@ -72,6 +72,9 @@ const BRACKET_COLORS = [
 
 export function FinancialView({
   records,
+  activeEixo,
+  activeAssunto,
+  activeBairro,
   onFilterEixo,
   onFilterAssunto,
   onFilterBairro,
@@ -98,61 +101,37 @@ export function FinancialView({
 
   return (
     <div className="space-y-5">
-      {/* 6 KPIs Financeiros */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      {/* 4 KPIs Financeiros Complementares ao Hero (sem duplicação de Arrecadação Total) */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           featured
-          label="Arrecadação Total"
-          value={formatCurrencyShort(fin.arrecadacaoTotal)}
-          badge={
-            fin.crescimentoReceita2526Pct !== null
-              ? `${fin.crescimentoReceita2526Pct >= 0 ? "+" : ""}${formatDec1(fin.crescimentoReceita2526Pct)}% 25→26`
-              : `${formatInt(fin.processosPagos)} pagas`
-          }
-          badgeTone="green"
-          subtext={`Exato: ${formatCurrency(fin.arrecadacaoTotal)}`}
-          icon={<Banknote className="h-4 w-4" />}
-          accentColor="#16A34A"
-        />
-
-        <KpiCard
-          label="Ticket Médio vs Mediano"
+          label="Ticket Médio por Guia"
           value={formatCurrency(fin.ticketMedio)}
-          badge={`P50: R$ ${formatDec1(fin.ticketMediano)}`}
+          badge={`P50: ${formatCurrency(fin.ticketMediano)}`}
           badgeTone="blue"
-          subtext={`P90: ${formatCurrency(fin.ticketP90)} · Máx.: ${formatCurrencyShort(fin.maiorTaxa)}`}
+          subtext={`P90: ${formatCurrency(fin.ticketP90)} · Maior guia: ${formatCurrencyShort(fin.maiorTaxa)}`}
           icon={<TrendingUp className="h-4 w-4" />}
           accentColor="#075AFF"
         />
 
         <KpiCard
-          label="Guias Tributadas / Isentas"
+          label="Guias Tributadas"
           value={formatInt(fin.processosPagos)}
-          badge={`${formatInt(fin.processosIsentos)} isentos`}
+          badge={`${formatInt(fin.processosIsentos)} isentas`}
           badgeTone="slate"
-          subtext={`${formatInt(fin.processosSemTaxa)} processos sem guia de taxa registrada`}
+          subtext={`Receita média de R$ ${formatDec2(fin.receitaPorM2)}/m² em ${formatArea(fin.areaComTaxa)} · ${formatInt(fin.processosSemTaxa)} sem guia`}
           icon={<Receipt className="h-4 w-4" />}
           accentColor="#063798"
         />
 
         <KpiCard
-          label="Concentração Pareto (Top 10%)"
+          label="Concentração (Top 10%)"
           value={formatPercent(fin.paretoTop10Pct)}
           badge={`Top 1%: ${formatPercent(fin.paretoTop1Pct)}`}
           badgeTone="amber"
-          subtext="Parcela da receita gerada pelos 10% processos de maior valor"
+          subtext="Parcela da receita concentrada nos 10% processos de maior valor (Pareto)"
           icon={<PieIcon className="h-4 w-4" />}
           accentColor="#D97706"
-        />
-
-        <KpiCard
-          label="Receita por m² Licenciado"
-          value={`R$ ${formatDec2(fin.receitaPorM2)}`}
-          badge="/ m²"
-          badgeTone="blue"
-          subtext={`Sobre ${formatArea(fin.areaComTaxa)} em obras com taxa paga`}
-          icon={<Ruler className="h-4 w-4" />}
-          accentColor="#0D9488"
         />
 
         <KpiCard
@@ -166,22 +145,22 @@ export function FinancialView({
         />
       </div>
 
-      {/* 3 Insights Financeiros Dinâmicos */}
+      {/* Síntese Financeira do Recorte (faixa institucional sóbria) */}
       {fin.insights.length > 0 && (
         <section
-          aria-label="Insights financeiros do recorte"
-          className="grid grid-cols-1 gap-3 md:grid-cols-3"
+          aria-label="Síntese financeira do recorte"
+          className="editorial-card grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-3 md:divide-x md:divide-y-0"
         >
           {fin.insights.map((ins) => (
-            <div
-              key={ins.tag}
-              className={`rounded-xl border px-4 py-3 text-xs leading-relaxed ${INSIGHT_TONE[ins.tone]}`}
-            >
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div key={ins.tag} className="px-4 py-3.5 text-xs leading-relaxed">
+              <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#063798]">
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${INSIGHT_DOT[ins.tone] ?? "bg-[#075AFF]"}`}
+                  aria-hidden="true"
+                />
                 {ins.tag}
               </div>
-              <p className="text-slate-700">{ins.text}</p>
+              <p className="text-slate-700 [text-wrap:pretty]">{ins.text}</p>
             </div>
           ))}
         </section>
@@ -195,7 +174,7 @@ export function FinancialView({
           subtitle="Receita total registrada em taxas (barras) e valor médio por processo tributado (linha)"
           action={
             <div
-              className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold"
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold"
               role="group"
               aria-label="Granularidade financeira"
             >
@@ -203,8 +182,9 @@ export function FinancialView({
                 <button
                   key={g}
                   type="button"
+                  aria-pressed={granularity === g}
                   onClick={() => setGranularity(g)}
-                  className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 capitalize ${
+                  className={`t-pressable min-h-10 cursor-pointer rounded-md px-2.5 py-1 capitalize sm:min-h-0 ${
                     granularity === g
                       ? "bg-[#063798] text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -247,10 +227,10 @@ export function FinancialView({
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  tick={{ fontSize: 11, fill: "#D97706" }}
+                  tick={{ fontSize: 11, fill: "#B45309" }}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(v: number) => `R$${Math.round(v)}`}
+                  tickFormatter={(v: number) => `R$ ${formatInt(Math.round(v))}`}
                 />
                 <Tooltip
                   contentStyle={CHART_TOOLTIP_STYLE}
@@ -259,7 +239,7 @@ export function FinancialView({
                   cursor={{ fill: "rgba(7, 90, 255, 0.06)" }}
                   formatter={(value: number, name: string) => [formatCurrency(value), name]}
                 />
-                <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
                 <Bar
                   yAxisId="left"
                   dataKey="arrecadacao"
@@ -290,12 +270,19 @@ export function FinancialView({
           subtitle="Clique em um eixo para filtrar todo o Observatório"
         >
           <div className="space-y-3">
-            {fin.porEixo.map((item) => (
+            {fin.porEixo.map((item) => {
+              const isSelected = activeEixo === item.name;
+              return (
               <button
                 key={item.name}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onFilterEixo(item.name as EixoTematico)}
-                className="t-interactive-surface group block w-full cursor-pointer rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 text-left hover:border-slate-300 hover:bg-white"
+                className={`t-interactive-surface group block w-full cursor-pointer rounded-xl border p-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                  isSelected
+                    ? "border-[#075AFF] bg-[#075AFF]/[0.08] ring-1 ring-[#075AFF]/25"
+                    : "border-slate-100 bg-slate-50/70 hover:border-slate-300 hover:bg-white"
+                }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="flex min-w-0 items-center gap-1.5 font-bold text-slate-800 group-hover:text-[#063798]">
@@ -318,47 +305,48 @@ export function FinancialView({
                     }}
                   />
                 </div>
-                <div className="mt-1 flex justify-between text-[11px] text-slate-500 tabular-nums">
+                <div className="mt-1 flex justify-between text-xs text-slate-600 tabular-nums">
                   <span>{formatPercent(item.pctReceita)} da receita</span>
                   <span>
                     Médio: <strong className="text-slate-700">{formatCurrency(item.ticketMedio)}</strong>
                   </span>
                 </div>
               </button>
-            ))}
+              );
+            })}
 
             {/* Contraste PF vs PJ */}
             {fin.pfPagos + fin.pjPagos > 0 && (
               <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3 text-xs">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#063798]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#063798]">
                   Peso na Receita: PF × PJ
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2 tabular-nums">
                   <div className="rounded-lg bg-white p-2 ring-1 ring-slate-200/70">
-                    <p className="text-[10px] font-semibold uppercase text-slate-500">
+                    <p className="text-xs font-semibold uppercase text-slate-600">
                       Pessoa Física
                     </p>
                     <p className="font-sora mt-0.5 text-sm font-bold text-[#075AFF]">
                       {formatCurrencyShort(fin.pfReceita)}
                     </p>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-xs text-slate-600">
                       {formatPercent(pfRecPct)} rec. · {formatPercent(pfVolPct)} guias
                     </p>
-                    <p className="mt-0.5 text-[10px] font-semibold text-slate-700">
+                    <p className="mt-0.5 text-xs font-semibold text-slate-700">
                       Médio: {formatCurrency(fin.pfTicketMedio)}
                     </p>
                   </div>
                   <div className="rounded-lg bg-white p-2 ring-1 ring-slate-200/70">
-                    <p className="text-[10px] font-semibold uppercase text-slate-500">
+                    <p className="text-xs font-semibold uppercase text-slate-600">
                       Pessoa Jurídica
                     </p>
                     <p className="font-sora mt-0.5 text-sm font-bold text-emerald-700">
                       {formatCurrencyShort(fin.pjReceita)}
                     </p>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-xs text-slate-600">
                       {formatPercent(pjRecPct)} rec. · {formatPercent(pjVolPct)} guias
                     </p>
-                    <p className="mt-0.5 text-[10px] font-semibold text-slate-700">
+                    <p className="mt-0.5 text-xs font-semibold text-slate-700">
                       Médio: {formatCurrency(fin.pjTicketMedio)}
                     </p>
                   </div>
@@ -443,7 +431,7 @@ export function FinancialView({
                     {formatCurrencyShort(t.arrecadacao)}
                   </span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                <div className="mt-1 flex items-center justify-between text-xs text-slate-600">
                   <span>
                     {formatInt(t.processosPagos)} guias ({formatPercent(t.pctReceita)} da receita)
                   </span>
@@ -463,16 +451,23 @@ export function FinancialView({
           subtitle="Clique em qualquer assunto para filtrar todo o painel"
         >
           <div className="space-y-2">
-            {fin.porAssunto.map((item, idx) => (
+            {fin.porAssunto.map((item, idx) => {
+              const isSelected = activeAssunto === item.name;
+              return (
               <button
                 key={item.name}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onFilterAssunto(item.name)}
-                className="t-interactive-surface group flex w-full cursor-pointer flex-col gap-1 rounded-lg px-2.5 py-1.5 text-left hover:bg-blue-50/50"
+                className={`t-interactive-surface group flex w-full cursor-pointer flex-col gap-1 rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                  isSelected
+                    ? "border-[#075AFF] bg-[#075AFF]/[0.08] ring-1 ring-[#075AFF]/20"
+                    : "border-transparent hover:bg-blue-50/50"
+                }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="w-4 shrink-0 text-right text-[11px] font-bold text-slate-400 tabular-nums">
+                    <span className="w-4 shrink-0 text-right text-xs font-bold text-slate-600 tabular-nums">
                       {idx + 1}
                     </span>
                     <span className="truncate font-semibold text-slate-800 group-hover:text-[#063798]">
@@ -483,7 +478,7 @@ export function FinancialView({
                     <strong className="text-slate-900">
                       {formatCurrencyShort(item.arrecadacao)}
                     </strong>{" "}
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-xs text-slate-600">
                       ({formatPercent(item.pctReceita)}) · Méd. {formatCurrency(item.ticketMedio)}
                     </span>
                   </span>
@@ -497,7 +492,8 @@ export function FinancialView({
                   />
                 </div>
               </button>
-            ))}
+              );
+            })}
           </div>
         </ChartCard>
 
@@ -507,16 +503,23 @@ export function FinancialView({
           subtitle="Territórios com maior volume financeiro em taxas — clique para filtrar"
         >
           <div className="space-y-2">
-            {fin.porBairro.map((item, idx) => (
+            {fin.porBairro.map((item, idx) => {
+              const isSelected = activeBairro === item.name;
+              return (
               <button
                 key={item.name}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onFilterBairro(item.name)}
-                className="t-interactive-surface group flex w-full cursor-pointer flex-col gap-1 rounded-lg px-2 py-1.5 text-left hover:bg-blue-50/50"
+                className={`t-interactive-surface group flex w-full cursor-pointer flex-col gap-1 rounded-lg border px-2 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                  isSelected
+                    ? "border-[#075AFF] bg-[#075AFF]/[0.08] ring-1 ring-[#075AFF]/20"
+                    : "border-transparent hover:bg-blue-50/50"
+                }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="w-4 shrink-0 text-right text-[11px] font-bold text-slate-400 tabular-nums">
+                    <span className="w-4 shrink-0 text-right text-xs font-bold text-slate-600 tabular-nums">
                       {idx + 1}
                     </span>
                     <span className="truncate font-semibold text-slate-800 group-hover:text-[#063798]">
@@ -525,7 +528,7 @@ export function FinancialView({
                   </span>
                   <span className="shrink-0 tabular-nums font-bold text-slate-900">
                     {formatCurrencyShort(item.arrecadacao)}{" "}
-                    <span className="text-[11px] font-normal text-slate-500">
+                    <span className="text-xs font-normal text-slate-600">
                       ({formatInt(item.processosPagos)})
                     </span>
                   </span>
@@ -539,7 +542,8 @@ export function FinancialView({
                   />
                 </div>
               </button>
-            ))}
+              );
+            })}
           </div>
         </ChartCard>
       </div>
@@ -552,7 +556,7 @@ export function FinancialView({
         <div className="thin-scrollbar overflow-x-auto">
           <table className="w-full min-w-[740px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
                 <th className="py-2 pr-3">Processo</th>
                 <th className="px-2 py-2">Assunto</th>
                 <th className="px-2 py-2">Tipo de Taxa</th>
@@ -566,14 +570,22 @@ export function FinancialView({
               {fin.topArrecadacoes.map((proc) => (
                 <tr
                   key={proc.id}
-                  onClick={() => onSelectProcess(proc)}
-                  className="t-interactive-surface cursor-pointer hover:bg-blue-50/50"
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("button")) return;
+                    onSelectProcess(proc);
+                  }}
+                  className="t-interactive-surface cursor-pointer hover:bg-blue-50/50 focus-within:bg-blue-50/60"
                 >
                   <td className="py-2.5 pr-3 font-bold text-[#063798] whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onSelectProcess(proc)}
+                      aria-label={`Abrir detalhes do processo ${proc.id}`}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded font-bold text-[#063798] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF]"
+                    >
                       {proc.id}
-                      <ExternalLink className="h-3 w-3 opacity-50" />
-                    </span>
+                      <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+                    </button>
                   </td>
                   <td className="max-w-[210px] truncate px-2 py-2.5 text-slate-700">
                     {proc.assunto}

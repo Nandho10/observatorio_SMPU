@@ -30,7 +30,7 @@ import {
 interface ProcessDrawerProps {
   process: ProcessRecord | null;
   onClose: () => void;
-  onCopyProcessId?: (id: string) => void;
+  onCopyProcessId?: (id: string, succeeded: boolean) => void;
 }
 
 // Apple WWDC rubber-banding formula para resistência suave no limite esquerdo
@@ -49,31 +49,99 @@ export function ProcessDrawer({
   const [copied, setCopied] = useState(false);
 
   const panelRef = useRef<HTMLElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const draggingRef = useRef(false);
   const pointerIdRef = useRef<number | null>(null);
   const startXRef = useRef(0);
   const startTimeRef = useRef(0);
   const lastDxRef = useRef(0);
 
-  // Mantém o drawer montado durante o fechamento para executar a saída simétrica
+  // Mantém o drawer montado durante o fechamento e gerencia foco (abrir -> fechar)
   useEffect(() => {
     if (process) {
+      if (!previousFocusRef.current && document.activeElement instanceof HTMLElement) {
+        previousFocusRef.current = document.activeElement;
+      }
       setRendered(process);
-      const raf = requestAnimationFrame(() => setOpen(true));
+      setCopied(false);
+      const raf = requestAnimationFrame(() => {
+        setOpen(true);
+        closeBtnRef.current?.focus();
+      });
       return () => cancelAnimationFrame(raf);
     }
     setOpen(false);
-    const t = window.setTimeout(() => setRendered(null), 360);
+    const t = window.setTimeout(() => {
+      setRendered(null);
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+    }, 360);
     return () => window.clearTimeout(t);
   }, [process]);
 
+  // Limpeza de timer de cópia ao desmontar
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  // Escape + Focus Trap completo dentro do diálogo modal + limpeza de drag se a janela perder foco
   useEffect(() => {
     if (!process) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+
+    const getFocusable = (): HTMLElement[] => {
+      const root = panelRef.current;
+      if (!root) return [];
+      return Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
     };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = getFocusable();
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !panelRef.current?.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !panelRef.current?.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    const onWindowBlur = () => {
+      if (!draggingRef.current) return;
+      draggingRef.current = false;
+      pointerIdRef.current = null;
+      setDragging(false);
+      if (panelRef.current) panelRef.current.style.transform = "";
+    };
+
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("blur", onWindowBlur);
+    };
   }, [process, onClose]);
 
   if (!rendered) return null;
@@ -108,34 +176,73 @@ export function ProcessDrawer({
     }
   };
 
-  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current || pointerIdRef.current !== e.pointerId) return;
+  const cancelDrag = (e?: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    if (e && pointerIdRef.current !== null && e.pointerId !== pointerIdRef.current) return;
+    if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // captura já liberada
+      }
+    }
     draggingRef.current = false;
     pointerIdRef.current = null;
     setDragging(false);
+    if (panelRef.current) {
+      panelRef.current.style.transform = "";
+    }
+  };
 
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current || pointerIdRef.current !== e.pointerId) return;
     const elapsed = Math.max(1, Date.now() - startTimeRef.current);
     const dx = lastDxRef.current;
     const velocity = dx / elapsed; // px/ms
 
-    if (panelRef.current) {
-      panelRef.current.style.transform = "";
-    }
+    cancelDrag(e);
 
     if (dx > 110 || (dx > 28 && velocity > 0.11)) {
       onClose();
     }
   };
 
-  const handleCopy = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleCopy = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     const text = rendered.id;
+    let succeeded = false;
+
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {});
+      try {
+        await navigator.clipboard.writeText(text);
+        succeeded = true;
+      } catch {
+        succeeded = false;
+      }
     }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
-    onCopyProcessId?.(text);
+
+    if (!succeeded) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        succeeded = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch {
+        succeeded = false;
+      }
+    }
+
+    if (succeeded) {
+      setCopied(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
+    }
+    onCopyProcessId?.(text, succeeded);
   };
 
   return (
@@ -163,24 +270,25 @@ export function ProcessDrawer({
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={finishDrag}
-          onPointerCancel={finishDrag}
-          className="cursor-grab select-none touch-none border-b border-[#27CCFF]/25 bg-gradient-to-br from-[#041B4D] via-[#063798] to-[#0B46C5] px-5 py-4 text-white active:cursor-grabbing"
+          onPointerCancel={cancelDrag}
+          onLostPointerCapture={cancelDrag}
+          className="cursor-grab select-none touch-none border-b border-[#27CCFF]/25 bg-gradient-to-br from-[#041B4D] via-[#063798] to-[#0B46C5] px-4 py-3.5 text-white active:cursor-grabbing sm:px-5 sm:py-4"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-200">
-                  <CheckCircle2 className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-[#041B4D]/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   Deferido
                 </span>
                 <span
-                  className="inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-white"
+                  className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
                   style={{ backgroundColor: eixoColor }}
                 >
                   {rendered.eixo}
                 </span>
-                <span className="hidden items-center gap-0.5 text-[10px] text-blue-200/65 sm:inline-flex">
-                  <GripVertical className="h-3 w-3" />
+                <span className="inline-flex items-center gap-0.5 text-xs text-blue-100">
+                  <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
                   Arraste para fechar
                 </span>
               </div>
@@ -188,7 +296,7 @@ export function ProcessDrawer({
               <div className="mt-2 flex items-center gap-2">
                 <h2
                   id="drawer-process-title"
-                  className="display-heading text-lg font-extrabold text-white tabular-nums"
+                  className="display-heading min-w-0 truncate text-base font-extrabold text-white tabular-nums sm:text-lg"
                 >
                   Processo {rendered.id}
                 </h2>
@@ -198,12 +306,12 @@ export function ProcessDrawer({
                   onClick={handleCopy}
                   title="Copiar número do processo"
                   aria-label="Copiar número do processo"
-                  className="t-pressable cursor-pointer rounded-md border border-white/15 bg-white/10 p-1 text-blue-100 hover:bg-white/20 hover:text-white"
+                  className="t-pressable inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-white/15 bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27CCFF] sm:h-7 sm:w-7"
                 >
                   {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-300" />
+                    <Check className="h-4 w-4 text-emerald-300 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -211,40 +319,47 @@ export function ProcessDrawer({
             </div>
 
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label="Fechar detalhes do processo"
-              className="t-pressable cursor-pointer rounded-lg border border-white/20 bg-white/10 p-1.5 text-white hover:bg-white/20"
+              className="t-pressable inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27CCFF] sm:h-9 sm:w-9"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Body */}
-        <div className="thin-scrollbar flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="thin-scrollbar flex-1 space-y-3.5 overflow-y-auto p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:space-y-4 sm:p-5">
           {/* Tramitação & SLA */}
-          <section className="editorial-card p-4">
+          <section className="editorial-card p-3.5 sm:p-4">
             <h3 className="eyebrow-label flex items-center gap-1.5 text-slate-500">
               <Clock className="h-3.5 w-3.5 text-[#075AFF]" />
               Linha do Tempo e Prazos
             </h3>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
-                <p className="eyebrow-label text-slate-500">Total</p>
-                <p className="display-metric mt-1 text-base font-bold text-[#0B152A]">
+            <div className="mt-3 grid grid-cols-3 gap-1.5 text-center sm:gap-2">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-1.5 py-2 sm:p-2.5">
+                <p className="font-semibold uppercase tracking-[0.02em] text-[11px] text-slate-600 sm:text-xs sm:tracking-[0.055em]">
+                  Total
+                </p>
+                <p className="display-metric mt-1 text-sm font-bold text-[#0B152A] sm:text-base">
                   {formatDays(rendered.tempoTramite)}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#075AFF]/20 bg-[#075AFF]/[0.06] p-2.5">
-                <p className="eyebrow-label text-[#063798]">Prefeitura</p>
-                <p className="display-metric mt-1 text-base font-bold text-[#075AFF]">
+              <div className="rounded-xl border border-[#075AFF]/20 bg-[#075AFF]/[0.06] px-1.5 py-2 sm:p-2.5">
+                <p className="font-semibold uppercase tracking-[0.02em] text-[11px] text-[#063798] sm:text-xs sm:tracking-[0.055em]">
+                  Prefeitura
+                </p>
+                <p className="display-metric mt-1 text-sm font-bold text-[#075AFF] sm:text-base">
                   {formatDays(rendered.tempoPrefeitura)}
                 </p>
               </div>
-              <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-2.5">
-                <p className="eyebrow-label text-amber-800">Requerente</p>
-                <p className="display-metric mt-1 text-base font-bold text-amber-700">
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-1.5 py-2 sm:p-2.5">
+                <p className="font-semibold uppercase tracking-[0.02em] text-[11px] text-amber-800 sm:text-xs sm:tracking-[0.055em]">
+                  Requerente
+                </p>
+                <p className="display-metric mt-1 text-sm font-bold text-amber-700 sm:text-base">
                   {formatDays(rendered.tempoRequerente)}
                 </p>
               </div>
@@ -263,29 +378,29 @@ export function ProcessDrawer({
                   title={`Requerente: ${reqPct}%`}
                 />
               </div>
-              <div className="mt-1.5 flex justify-between text-[11px] text-slate-600 tabular-nums">
+              <div className="mt-1.5 flex justify-between text-xs text-slate-600 tabular-nums">
                 <span>Prefeitura ({prefPct}%)</span>
                 <span>Requerente ({reqPct}%)</span>
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600 sm:grid-cols-2">
               <div className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 <span>Protocolo:</span>
                 <strong className="text-slate-900 tabular-nums">
                   {formatIsoDateBr(rendered.protocoladoEm)}
                 </strong>
               </div>
               <div className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-emerald-500" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                 <span>Deferido:</span>
                 <strong className="text-slate-900 tabular-nums">
                   {formatIsoDateBr(rendered.encerradoEm)}
                 </strong>
               </div>
-              <div className="col-span-2 flex items-center gap-1.5">
-                <Repeat2 className="h-3.5 w-3.5 text-slate-400" />
+              <div className="flex items-center gap-1.5 sm:col-span-2">
+                <Repeat2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 <span>Devoluções ao requerente (comunique-se):</span>
                 <strong className="text-slate-900 tabular-nums">{rendered.devolucoes}</strong>
               </div>
@@ -310,7 +425,7 @@ export function ProcessDrawer({
                 <dd className="mt-0.5 font-semibold text-slate-900">
                   {rendered.zoneamento ?? "Não informado"}
                 </dd>
-                {zoneDesc && <p className="text-[11px] text-slate-500">{zoneDesc}</p>}
+                {zoneDesc && <p className="text-xs text-slate-600">{zoneDesc}</p>}
               </div>
               <div>
                 <dt className="text-slate-500">Cidade do requerente</dt>
@@ -406,21 +521,21 @@ export function ProcessDrawer({
               <Receipt className="h-3.5 w-3.5 text-emerald-600" />
               Taxas, Situação Fiscal e Responsabilidade Técnica
             </h3>
-            <div className="mt-2.5 flex items-center justify-between text-xs">
+            <div className="mt-2.5 flex items-center justify-between gap-3 text-xs">
               <span className="text-slate-500">Taxa registrada no processo</span>
-              <span className="display-metric text-sm font-bold text-[#0B152A]">
+              <span className="display-metric shrink-0 text-right text-sm font-bold text-[#0B152A]">
                 {rendered.taxa !== null ? formatCurrency(rendered.taxa) : "Não registrada"}
               </span>
             </div>
             {rendered.tipoTaxa && (
-              <div className="mt-1.5 flex items-center justify-between text-xs">
-                <span className="text-slate-500">Tipo de guia / taxa</span>
-                <span className="font-semibold text-slate-800">{rendered.tipoTaxa}</span>
+              <div className="mt-1.5 flex items-start justify-between gap-3 text-xs">
+                <span className="shrink-0 text-slate-500">Tipo de guia / taxa</span>
+                <span className="text-right font-semibold text-slate-800">{rendered.tipoTaxa}</span>
               </div>
             )}
-            <div className="mt-1.5 flex items-center justify-between text-xs">
+            <div className="mt-1.5 flex items-start justify-between gap-3 text-xs">
               <span className="text-slate-500">Sinalização de débito imobiliário</span>
-              <span className="font-semibold text-slate-800">
+              <span className="text-right font-semibold text-slate-800">
                 {rendered.possuiDebito === true
                   ? "Sim (verificado no trâmite)"
                   : rendered.possuiDebito === false
@@ -434,13 +549,13 @@ export function ProcessDrawer({
                 <p className="mt-0.5 font-bold text-[#063798]">
                   {rendered.profissional}
                   {rendered.conselho && (
-                    <span className="ml-1.5 rounded bg-[#075AFF]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#075AFF]">
+                    <span className="ml-1.5 rounded bg-[#075AFF]/10 px-1.5 py-0.5 text-xs font-bold text-[#063798]">
                       {rendered.conselho}
                     </span>
                   )}
                 </p>
                 {rendered.vinculoTecnico && (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Vínculo: {rendered.vinculoTecnico}
                   </p>
                 )}
@@ -449,10 +564,10 @@ export function ProcessDrawer({
           </section>
 
           {/* Nota LGPD */}
-          <div className="flex items-start gap-2 rounded-xl border border-[#075AFF]/15 bg-[#075AFF]/[0.05] p-3 text-[11px] leading-relaxed text-slate-600">
+          <div className="flex items-start gap-2 rounded-xl border border-[#075AFF]/15 bg-[#075AFF]/[0.05] p-3 text-xs leading-relaxed text-slate-700">
             <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[#075AFF]" />
             <span>
-              Dados pessoais de proprietários, servidores internos, números de CPF/CNPJ/CREA/ART e número predial foram suprimidos no pipeline ETL em conformidade com a LGPD (Lei nº 13.709/2018).
+              Dados pessoais de proprietários, servidores internos, números de CPF/CNPJ/CREA/ART e número predial foram suprimidos antes da publicação, em conformidade com a LGPD (Lei nº 13.709/2018).
             </span>
           </div>
         </div>

@@ -18,7 +18,6 @@ import {
   HardHat,
   Repeat2,
   Search,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -45,14 +44,15 @@ import {
 
 interface ProfessionalsViewProps {
   records: ProcessRecord[];
+  activeProfissional: string;
   onFilterByProfessional: (profName: string) => void;
 }
 
-const INSIGHT_TONE: Record<string, string> = {
-  blue: "border-blue-200/80 bg-blue-50/50 text-[#063798]",
-  teal: "border-teal-200/80 bg-teal-50/50 text-teal-900",
-  green: "border-emerald-200/80 bg-emerald-50/50 text-emerald-900",
-  amber: "border-amber-200/80 bg-amber-50/50 text-amber-900",
+const INSIGHT_DOT: Record<string, string> = {
+  blue: "bg-[#075AFF]",
+  teal: "bg-[#0D9488]",
+  green: "bg-[#16A34A]",
+  amber: "bg-[#D97706]",
 };
 
 const CONSELHO_COLORS: Record<string, string> = {
@@ -77,6 +77,7 @@ const PAGE_SIZE = 20;
 
 export function ProfessionalsView({
   records,
+  activeProfissional,
   onFilterByProfessional,
 }: ProfessionalsViewProps) {
   const [chartMetric, setChartMetric] = useState<"processos" | "areaTotal">("processos");
@@ -98,9 +99,12 @@ export function ProfessionalsView({
     }));
   }, [data.ranking, chartMetric]);
 
-  const filteredRanking = useMemo(() => {
+  const isPerformanceSort = sortBy === "mediaDevolucoes" || sortBy === "medianaTramite";
+  const MIN_VOLUME_FLOOR = 5;
+
+  const { filteredRanking, floorApplied } = useMemo(() => {
     const q = searchProf.trim().toLowerCase();
-    const list = data.ranking.filter((p) => {
+    const baseList = data.ranking.filter((p) => {
       if (selectedConselho !== "todos" && p.conselho !== selectedConselho) return false;
       if (q && !p.nome.toLowerCase().includes(q) && !p.assuntoPrincipal.toLowerCase().includes(q)) {
         return false;
@@ -108,15 +112,25 @@ export function ProfessionalsView({
       return true;
     });
 
-    list.sort((a, b) => {
+    let working = baseList;
+    let applied = false;
+    if (isPerformanceSort) {
+      const qualified = baseList.filter((p) => p.processos >= MIN_VOLUME_FLOOR);
+      if (qualified.length >= 3) {
+        working = qualified;
+        applied = true;
+      }
+    }
+
+    const sortedList = [...working].sort((a, b) => {
       if (sortBy === "mediaDevolucoes" || sortBy === "medianaTramite") {
-        // Para métricas menores = melhores, ainda respeitamos quem tem volume >= 1
-        return a[sortBy] - b[sortBy];
+        const diff = a[sortBy] - b[sortBy];
+        return diff !== 0 ? diff : b.processos - a.processos;
       }
       return b[sortBy] - a[sortBy];
     });
-    return list;
-  }, [data.ranking, selectedConselho, searchProf, sortBy]);
+    return { filteredRanking: sortedList, floorApplied: applied };
+  }, [data.ranking, selectedConselho, searchProf, sortBy, isPerformanceSort]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRanking.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -177,22 +191,22 @@ export function ProfessionalsView({
         />
       </div>
 
-      {/* 3 Insights de Mercado Técnico */}
+      {/* Síntese de Mercado Técnico (faixa institucional sóbria) */}
       {data.insights.length > 0 && (
         <section
-          aria-label="Insights sobre profissionais externos"
-          className="grid grid-cols-1 gap-3 md:grid-cols-3"
+          aria-label="Síntese sobre profissionais externos"
+          className="editorial-card grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-3 md:divide-x md:divide-y-0"
         >
           {data.insights.map((ins) => (
-            <div
-              key={ins.tag}
-              className={`rounded-xl border px-4 py-3 text-xs leading-relaxed ${INSIGHT_TONE[ins.tone]}`}
-            >
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div key={ins.tag} className="px-4 py-3.5 text-xs leading-relaxed">
+              <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#063798]">
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${INSIGHT_DOT[ins.tone] ?? "bg-[#075AFF]"}`}
+                  aria-hidden="true"
+                />
                 {ins.tag}
               </div>
-              <p className="text-slate-700">{ins.text}</p>
+              <p className="text-slate-700 [text-wrap:pretty]">{ins.text}</p>
             </div>
           ))}
         </section>
@@ -203,13 +217,14 @@ export function ProfessionalsView({
         <ChartCard
           className="lg:col-span-8"
           title="Top 12 Profissionais Externos Mais Atuantes"
-          subtitle="Nomes normalizados e unificados pelo ETL — alterne entre volume de processos e área construída licenciada"
+          subtitle="Nomes padronizados e unificados — alterne entre volume de processos e área construída licenciada"
           action={
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
               <button
                 type="button"
+                aria-pressed={chartMetric === "processos"}
                 onClick={() => setChartMetric("processos")}
-                className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 ${
+                className={`t-pressable min-h-10 cursor-pointer rounded-md px-2.5 py-1 sm:min-h-0 ${
                   chartMetric === "processos"
                     ? "bg-[#063798] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -219,8 +234,9 @@ export function ProfessionalsView({
               </button>
               <button
                 type="button"
+                aria-pressed={chartMetric === "areaTotal"}
                 onClick={() => setChartMetric("areaTotal")}
-                className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 ${
+                className={`t-pressable min-h-10 cursor-pointer rounded-md px-2.5 py-1 sm:min-h-0 ${
                   chartMetric === "areaTotal"
                     ? "bg-[#063798] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -369,12 +385,12 @@ export function ProfessionalsView({
       {/* Ranking Completo e Pesquisável dos Profissionais Externos */}
       <ChartCard
         title="Ranking Completo de Profissionais Externos (Responsáveis Técnicos)"
-        subtitle={`Exibindo ${formatInt(pageRows.length)} de ${formatInt(filteredRanking.length)} profissionais — clique em "Filtrar" para cruzar no painel inteiro`}
+        subtitle={`Exibindo ${formatInt(pageRows.length)} de ${formatInt(filteredRanking.length)} profissionais${floorApplied ? ` (piso estatístico: ≥ ${MIN_VOLUME_FLOOR} processos deferidos)` : ""} — clique em "Filtrar" para cruzar no painel inteiro`}
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {/* Busca por profissional */}
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <div className="relative min-w-0 flex-1 sm:flex-initial">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
               <input
                 type="text"
                 value={searchProf}
@@ -383,7 +399,7 @@ export function ProfessionalsView({
                   setPage(1);
                 }}
                 placeholder="Buscar profissional..."
-                className="h-8 w-44 rounded-lg border border-slate-200 bg-white pr-7 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#075AFF] focus:outline-none focus:ring-2 focus:ring-[#075AFF]/20"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white pr-7 pl-8 text-sm text-slate-800 placeholder:text-slate-500 focus:border-[#075AFF] focus:outline-none focus:ring-2 focus:ring-[#075AFF]/20 sm:h-8 sm:w-44 sm:text-xs"
               />
               {searchProf && (
                 <button
@@ -393,7 +409,7 @@ export function ProfessionalsView({
                     setPage(1);
                   }}
                   aria-label="Limpar busca de profissional"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 text-slate-600 hover:text-slate-900"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -408,7 +424,7 @@ export function ProfessionalsView({
                 setPage(1);
               }}
               aria-label="Filtrar por conselho"
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 focus:border-[#075AFF] focus:outline-none"
+              className="h-10 max-w-full flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 focus:border-[#075AFF] focus:outline-none sm:h-8 sm:flex-initial"
             >
               <option value="todos">Todos os conselhos</option>
               {data.porConselho.map((c) => (
@@ -426,7 +442,7 @@ export function ProfessionalsView({
                 setPage(1);
               }}
               aria-label="Ordenar profissionais"
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 focus:border-[#075AFF] focus:outline-none"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 focus:border-[#075AFF] focus:outline-none sm:h-8 sm:w-auto"
             >
               <option value="processos">Ordenar: Nº Processos</option>
               <option value="areaTotal">Ordenar: Área Licenciada</option>
@@ -438,10 +454,107 @@ export function ProfessionalsView({
         }
         footer="Números de registro individual (CREA/CAU), ARTs e dados de proprietários permanecem ocultos conforme LGPD."
       >
-        <div className="thin-scrollbar overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-left text-[11px] xl:text-xs">
+        {/* Visão Mobile (< md): Cards empilhados sem scroll horizontal */}
+        <div className="md:hidden">
+          {pageRows.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-6 text-center text-xs text-slate-600">
+              <p className="font-semibold text-slate-800">
+                Nenhum profissional encontrado para os filtros aplicados.
+              </p>
+              {(searchProf || selectedConselho !== "todos") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchProf("");
+                    setSelectedConselho("todos");
+                    setPage(1);
+                  }}
+                  className="t-pressable mt-3 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-[#063798] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075AFF]"
+                >
+                  Limpar busca e conselho
+                </button>
+              )}
+            </div>
+          ) : (
+            <ul className="space-y-2.5">
+              {pageRows.map((p, idx) => {
+                const isSelected = activeProfissional === p.nome;
+                return (
+                  <li
+                    key={p.nome}
+                    className={`rounded-xl border p-3.5 ${
+                      isSelected
+                        ? "border-[#075AFF] bg-[#075AFF]/[0.06] ring-1 ring-[#075AFF]/20"
+                        : "border-slate-200/90 bg-white"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold text-slate-600 tabular-nums">
+                            #{(safePage - 1) * PAGE_SIZE + idx + 1}
+                          </span>
+                          <span
+                            className={`inline-flex rounded-md border px-1.5 py-0.5 text-xs font-bold ${
+                              CONSELHO_BADGE[p.conselho] ?? CONSELHO_BADGE["Outros / Não informado"]
+                            }`}
+                          >
+                            {p.conselho}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs font-bold text-slate-900">{p.nome}</p>
+                        <p className="mt-0.5 text-xs text-slate-600">
+                          {p.assuntoPrincipal} · {p.bairrosDistintos} bairros
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => onFilterByProfessional(p.nome)}
+                        className={`t-pill-button inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                          isSelected
+                            ? "border-[#063798] bg-[#063798] text-white hover:bg-[#075AFF]"
+                            : "border-[#075AFF]/30 bg-blue-50/70 text-[#063798] hover:bg-[#075AFF] hover:text-white"
+                        }`}
+                      >
+                        <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                        {isSelected ? "Filtrado" : "Filtrar"}
+                      </button>
+                    </div>
+
+                    <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-2 text-xs tabular-nums">
+                      <div>
+                        <span className="block text-slate-600">Processos</span>
+                        <strong className="text-[#063798]">{formatInt(p.processos)}</strong>
+                      </div>
+                      <div>
+                        <span className="block text-slate-600">Prazo / Devol.</span>
+                        <strong className="text-slate-900">{p.medianaTramite}d</strong>
+                        <span className="text-slate-600"> · {formatDec1(p.mediaDevolucoes)}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="block text-slate-600">Área / Taxas</span>
+                        <strong className="text-emerald-700">
+                          {p.taxasTotal > 0
+                            ? formatCurrencyShort(p.taxasTotal)
+                            : p.areaTotal > 0
+                              ? formatArea(p.areaTotal)
+                              : "—"}
+                        </strong>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {/* Visão Tablet/Desktop (md+): Tabela completa */}
+        <div className="thin-scrollbar hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
                 <th className="py-2 pr-2">#</th>
                 <th className="px-2 py-2">Profissional / Escritório Externo</th>
                 <th className="px-2 py-2">Conselho</th>
@@ -455,25 +568,51 @@ export function ProfessionalsView({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 tabular-nums">
-              {pageRows.map((p, idx) => (
+              {pageRows.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="py-10 text-center text-xs text-slate-600">
+                    <p className="font-semibold text-slate-800">
+                      Nenhum profissional encontrado para os filtros aplicados.
+                    </p>
+                    {(searchProf || selectedConselho !== "todos") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchProf("");
+                          setSelectedConselho("todos");
+                          setPage(1);
+                        }}
+                        className="t-pressable mt-3 inline-flex cursor-pointer items-center justify-center rounded-lg bg-[#063798] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#075AFF]"
+                      >
+                        Limpar busca e conselho
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((p, idx) => {
+                const isSelected = activeProfissional === p.nome;
+                return (
                 <tr
                   key={p.nome}
-                  className="t-interactive-surface hover:bg-blue-50/40"
+                  className={`t-interactive-surface ${
+                    isSelected ? "bg-[#075AFF]/[0.08]" : "hover:bg-blue-50/40"
+                  }`}
                 >
-                  <td className="py-2 pr-2 font-bold text-slate-400">
+                  <td className="py-2 pr-2 font-bold text-slate-600">
                     {(safePage - 1) * PAGE_SIZE + idx + 1}
                   </td>
                   <td className="max-w-[220px] px-2 py-2">
                     <p className="truncate font-bold text-slate-900" title={p.nome}>
                       {p.nome}
                     </p>
-                    <p className="truncate text-[10px] text-slate-500">
+                    <p className="truncate text-xs text-slate-600">
                       {p.vinculoPrincipal} · {p.bairrosDistintos} bairros
                     </p>
                   </td>
                   <td className="px-2 py-2 whitespace-nowrap">
                     <span
-                      className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`inline-flex rounded-md border px-1.5 py-0.5 text-xs font-bold ${
                         CONSELHO_BADGE[p.conselho] ?? CONSELHO_BADGE["Outros / Não informado"]
                       }`}
                     >
@@ -504,16 +643,27 @@ export function ProfessionalsView({
                   <td className="py-2 pl-2 text-right whitespace-nowrap">
                     <button
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => onFilterByProfessional(p.nome)}
-                      className="t-pill-button inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#075AFF]/30 bg-blue-50/70 px-2 py-1 text-[10px] font-semibold text-[#063798] hover:bg-[#075AFF] hover:text-white"
-                      title={`Filtrar todos os indicadores para ${p.nome}`}
+                      className={`t-pill-button inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                        isSelected
+                          ? "border-[#063798] bg-[#063798] text-white hover:bg-[#075AFF]"
+                          : "border-[#075AFF]/30 bg-blue-50/70 text-[#063798] hover:bg-[#075AFF] hover:text-white"
+                      }`}
+                      title={
+                        isSelected
+                          ? `Remover filtro de ${p.nome}`
+                          : `Filtrar todos os indicadores para ${p.nome}`
+                      }
                     >
-                      <Filter className="h-3 w-3" />
-                      Filtrar
+                      <Filter className="h-3 w-3" aria-hidden="true" />
+                      {isSelected ? "Filtrado" : "Filtrar"}
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })
+              )}
             </tbody>
           </table>
         </div>
@@ -530,18 +680,18 @@ export function ProfessionalsView({
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={safePage === 1}
               aria-label="Página anterior de profissionais"
-              className="rounded-lg border border-slate-200 p-1 hover:bg-slate-50 disabled:opacity-40"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 sm:h-8 sm:w-8"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={safePage === totalPages}
               aria-label="Próxima página de profissionais"
-              className="rounded-lg border border-slate-200 p-1 hover:bg-slate-50 disabled:opacity-40"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 sm:h-8 sm:w-8"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

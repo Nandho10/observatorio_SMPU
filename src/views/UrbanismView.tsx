@@ -79,9 +79,9 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
         <KpiCard
           label="Parâmetros Urbanísticos (Med.)"
           value={formatPercent(urban.medianaTaxaOcupacao)}
-          badge="Taxa Ocupação"
+          badge="Taxa de Ocupação"
           badgeTone="slate"
-          subtext={`Permeabilidade: ${formatPercent(urban.medianaTaxaPermeabilidade)} · Coef. Aprov.: ${formatDec2(urban.medianaCoefAproveitamento)}`}
+          subtext={`Permeabilidade: ${formatPercent(urban.medianaTaxaPermeabilidade)} · Coef. de Aproveitamento (CA): ${formatDec2(urban.medianaCoefAproveitamento)}`}
           icon={<Droplets className="h-4 w-4" />}
           accentColor="#0D9488"
         />
@@ -103,7 +103,7 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
           className="lg:col-span-7"
           title="Área Construída Licenciada por Tipo de Uso"
           subtitle="Distribuição de m² aprovados entre uso residencial, industrial, comercial e habitacional"
-          footer="Baseado nos processos com quadro de áreas preenchido no Aprova Digital."
+          footer="Baseado nos processos com quadro de áreas preenchido no Aprova Digital. O Coeficiente de Aproveitamento (CA) expressa a razão entre área construída e área do terreno."
         >
           {urban.porTipoUso.length === 0 ? (
             <p className="py-12 text-center text-xs text-slate-500">
@@ -285,7 +285,7 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
               </p>
               <div className="mt-2 space-y-2">
                 {urban.porMaterial.length === 0 ? (
-                  <p className="text-xs text-slate-400">Sem registros</p>
+                  <p className="text-xs text-slate-600">Sem registros</p>
                 ) : (
                   urban.porMaterial.map((m) => (
                     <div
@@ -338,7 +338,7 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
       <ChartCard
         title="Maiores Empreendimentos Deferidos (por Área Construída)"
         subtitle="Projetos de maior porte licenciados no recorte — clique em uma linha para abrir o raio-x"
-        footer="Nomes de proprietários e responsáveis técnicos são omitidos conforme diretrizes de privacidade (LGPD)."
+        footer="Nomes de proprietários, CPF/CNPJ e registros individuais (CREA/CAU/ART) são omitidos conforme diretrizes de privacidade (LGPD)."
       >
         {urban.topEmpreendimentos.length === 0 ? (
           <p className="py-8 text-center text-xs text-slate-500">
@@ -348,7 +348,7 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
           <div className="thin-scrollbar overflow-x-auto">
             <table className="w-full min-w-[700px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
                   <th className="py-2 pr-3">Processo</th>
                   <th className="px-2 py-2">Assunto</th>
                   <th className="px-2 py-2">Tipo de Uso</th>
@@ -362,14 +362,22 @@ export function UrbanismView({ records, onSelectProcess }: UrbanismViewProps) {
                 {urban.topEmpreendimentos.map((proc) => (
                   <tr
                     key={proc.id}
-                    onClick={() => onSelectProcess(proc)}
-                    className="t-interactive-surface cursor-pointer hover:bg-blue-50/50"
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("button")) return;
+                      onSelectProcess(proc);
+                    }}
+                    className="t-interactive-surface cursor-pointer hover:bg-blue-50/50 focus-within:bg-blue-50/60"
                   >
                     <td className="py-2.5 pr-3 font-bold text-[#063798]">
-                      <span className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onSelectProcess(proc)}
+                        aria-label={`Abrir detalhes do empreendimento ${proc.id}`}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded font-bold text-[#063798] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF]"
+                      >
                         {proc.id}
-                        <ExternalLink className="h-3 w-3 opacity-50" />
-                      </span>
+                        <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+                      </button>
                     </td>
                     <td className="max-w-[210px] truncate px-2 py-2.5 text-slate-700">
                       {proc.assunto}

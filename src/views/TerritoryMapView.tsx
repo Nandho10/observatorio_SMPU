@@ -19,6 +19,8 @@ import { ChartCard, KpiCard } from "../components/UiPrimitives";
 
 interface TerritoryMapViewProps {
   records: ProcessRecord[];
+  activeBairro: string;
+  activeZoneamento: string;
   onFilterBairro: (bairro: string) => void;
   onFilterZoneamento: (zona: string) => void;
   onSelectProcess: (proc: ProcessRecord) => void;
@@ -36,6 +38,8 @@ function getDurationColor(days: number): string {
 
 export function TerritoryMapView({
   records,
+  activeBairro,
+  activeZoneamento,
   onFilterBairro,
   onFilterZoneamento,
   onSelectProcess,
@@ -49,6 +53,13 @@ export function TerritoryMapView({
   const [colorMode, setColorMode] = useState<"eixo" | "prazo">("eixo");
   const [baseStyle, setBaseStyle] = useState<"claro" | "satelite">("claro");
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
+  const geoTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (geoTimerRef.current !== null) window.clearTimeout(geoTimerRef.current);
+    };
+  }, []);
 
   const geoRecords = useMemo(
     () => records.filter((r) => r.lat !== null && r.lng !== null),
@@ -222,7 +233,8 @@ export function TerritoryMapView({
       },
       () => {
         setGeoMessage("Permissão de localização recusada ou indisponível.");
-        setTimeout(() => setGeoMessage(null), 4000);
+        if (geoTimerRef.current !== null) window.clearTimeout(geoTimerRef.current);
+        geoTimerRef.current = window.setTimeout(() => setGeoMessage(null), 4000);
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
@@ -291,11 +303,12 @@ export function TerritoryMapView({
         subtitle={`Exibindo ${formatInt(geoRecords.length)} pontos georreferenciados — clique em qualquer ponto para abrir o resumo`}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
               <button
                 type="button"
+                aria-pressed={colorMode === "eixo"}
                 onClick={() => setColorMode("eixo")}
-                className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 ${
+                className={`t-pressable min-h-10 cursor-pointer rounded-md px-2.5 py-1 sm:min-h-0 ${
                   colorMode === "eixo"
                     ? "bg-[#063798] text-white"
                     : "text-slate-600 hover:text-slate-900"
@@ -305,8 +318,9 @@ export function TerritoryMapView({
               </button>
               <button
                 type="button"
+                aria-pressed={colorMode === "prazo"}
                 onClick={() => setColorMode("prazo")}
-                className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 ${
+                className={`t-pressable min-h-10 cursor-pointer rounded-md px-2.5 py-1 sm:min-h-0 ${
                   colorMode === "prazo"
                     ? "bg-[#063798] text-white"
                     : "text-slate-600 hover:text-slate-900"
@@ -378,17 +392,21 @@ export function TerritoryMapView({
           </div>
 
           {geoMessage && (
-            <div className="absolute top-3 left-14 z-[400] rounded-lg bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-md">
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute top-3 left-14 z-[400] rounded-lg bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-md"
+            >
               {geoMessage}
             </div>
           )}
 
-          {/* Legenda flutuante */}
-          <div className="absolute right-3 bottom-3 z-[400] max-w-[235px] rounded-xl border border-slate-200/90 bg-white/95 p-3 shadow-md backdrop-blur-sm">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          {/* Legenda flutuante apenas em sm+ para não obstruir o mapa nem a atribuição no mobile */}
+          <div className="absolute right-3 bottom-7 z-[400] hidden max-w-[235px] rounded-xl border border-slate-200/90 bg-white/95 p-3 shadow-md backdrop-blur-sm sm:block">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
               {colorMode === "eixo" ? "Eixo Temático" : "Duração do Trâmite"}
             </p>
-            <ul className="mt-1.5 space-y-1 text-[11px] text-slate-700">
+            <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
               {colorMode === "eixo" ? (
                 EIXO_ORDER.map((e) => (
                   <li key={e} className="flex items-center gap-2">
@@ -418,6 +436,39 @@ export function TerritoryMapView({
             </ul>
           </div>
         </div>
+
+        {/* Legenda mobile acoplada abaixo do mapa (sem cobrir canvas ou atribuição Leaflet) */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-xs text-slate-700 sm:hidden">
+          <span className="font-bold text-slate-800">
+            {colorMode === "eixo" ? "Eixos:" : "Trâmite:"}
+          </span>
+          {colorMode === "eixo" ? (
+            EIXO_ORDER.map((e) => (
+              <span key={e} className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: EIXO_COLORS[e] }}
+                />
+                <span>{e}</span>
+              </span>
+            ))
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#16A34A]" /> ≤15d
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#075AFF]" /> 16–45d
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" /> 46–90d
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" /> &gt;90d
+              </span>
+            </>
+          )}
+        </div>
       </ChartCard>
 
       {/* Rankings Territoriais: Bairros, Zoneamento e Origem dos Requerentes */}
@@ -425,17 +476,24 @@ export function TerritoryMapView({
         <ChartCard
           className="lg:col-span-5"
           title="Top 15 Bairros com Mais Deferimentos"
-          subtitle="Bairros normalizados pelo pipeline ETL — clique para filtrar"
+          subtitle="Bairros padronizados a partir do cadastro municipal — clique para filtrar"
         >
           <div className="space-y-2">
-            {topBairros.map((item, idx) => (
+            {topBairros.map((item, idx) => {
+              const isSelected = activeBairro === item.name;
+              return (
               <button
                 key={item.name}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onFilterBairro(item.name)}
-                className="t-interactive-surface group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-blue-50/50"
+                className={`t-interactive-surface group flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-2 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                  isSelected
+                    ? "border-[#075AFF] bg-[#075AFF]/[0.08] ring-1 ring-[#075AFF]/20"
+                    : "border-transparent hover:bg-blue-50/50"
+                }`}
               >
-                <span className="w-5 shrink-0 text-right text-[11px] font-bold text-slate-400 tabular-nums">
+                <span className="w-5 shrink-0 text-right text-xs font-bold text-slate-600 tabular-nums">
                   {idx + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -455,7 +513,8 @@ export function TerritoryMapView({
                   </div>
                 </div>
               </button>
-            ))}
+              );
+            })}
           </div>
         </ChartCard>
 
@@ -465,12 +524,19 @@ export function TerritoryMapView({
           subtitle="Zonas integradas ao cadastro imobiliário — clique para filtrar"
         >
           <div className="space-y-2.5">
-            {topZonas.map((z) => (
+            {topZonas.map((z) => {
+              const isSelected = activeZoneamento === z.name;
+              return (
               <button
                 key={z.name}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onFilterZoneamento(z.name)}
-                className="t-interactive-surface group block w-full rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2 text-left hover:border-teal-300 hover:bg-teal-50/30"
+                className={`t-interactive-surface group block w-full cursor-pointer rounded-lg border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                  isSelected
+                    ? "border-teal-600 bg-teal-50/75 ring-1 ring-teal-600/25"
+                    : "border-slate-100 bg-slate-50/60 hover:border-teal-300 hover:bg-teal-50/30"
+                }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-slate-900 group-hover:text-teal-800">
@@ -481,7 +547,7 @@ export function TerritoryMapView({
                   </span>
                 </div>
                 {ZONING_DESCRIPTIONS[z.name] && (
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                  <p className="mt-0.5 truncate text-xs text-slate-600">
                     {ZONING_DESCRIPTIONS[z.name]}
                   </p>
                 )}
@@ -492,7 +558,8 @@ export function TerritoryMapView({
                   />
                 </div>
               </button>
-            ))}
+              );
+            })}
           </div>
         </ChartCard>
 
@@ -509,14 +576,14 @@ export function TerritoryMapView({
                 className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 text-xs last:border-b-0"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-100 text-[10px] font-bold text-slate-600 tabular-nums">
+                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-bold text-slate-700 tabular-nums">
                     {idx + 1}
                   </span>
                   <span className="truncate font-medium text-slate-800">{c.name}</span>
                 </div>
                 <div className="shrink-0 text-right tabular-nums">
                   <span className="font-bold text-slate-900">{formatInt(c.count)}</span>
-                  <span className="ml-1 text-[11px] text-slate-500">
+                  <span className="ml-1 text-xs text-slate-600">
                     ({formatPercent(c.pct)})
                   </span>
                 </div>

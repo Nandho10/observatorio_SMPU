@@ -10,12 +10,9 @@ import {
   YAxis,
 } from "recharts";
 import {
-  Building2,
-  CheckCircle2,
-  Clock,
+  Gauge,
   Home,
-  Receipt,
-  Sparkles,
+  MapPinned,
   Timer,
 } from "lucide-react";
 import {
@@ -33,9 +30,6 @@ import {
   type Granularity,
 } from "../lib/analytics";
 import {
-  formatArea,
-  formatCurrencyShort,
-  formatDays,
   formatDec1,
   formatInt,
   formatPercent,
@@ -50,25 +44,38 @@ import {
 
 interface ExecutiveViewProps {
   records: ProcessRecord[];
+  activeEixo: string;
+  activeAssunto: string;
   onFilterEixo: (eixo: EixoTematico) => void;
   onFilterAssunto: (assunto: string) => void;
 }
 
-const INSIGHT_TONE: Record<string, string> = {
-  blue: "border-blue-200/80 bg-blue-50/50 text-[#063798]",
-  teal: "border-teal-200/80 bg-teal-50/50 text-teal-900",
-  green: "border-emerald-200/80 bg-emerald-50/50 text-emerald-900",
-  amber: "border-amber-200/80 bg-amber-50/50 text-amber-900",
+const INSIGHT_DOT: Record<string, string> = {
+  blue: "bg-[#075AFF]",
+  teal: "bg-[#0D9488]",
+  green: "bg-[#16A34A]",
+  amber: "bg-[#D97706]",
 };
 
 export function ExecutiveView({
   records,
+  activeEixo,
+  activeAssunto,
   onFilterEixo,
   onFilterAssunto,
 }: ExecutiveViewProps) {
   const [granularity, setGranularity] = useState<Granularity>("mensal");
 
   const kpis = useMemo(() => computeExecutiveKpis(records), [records]);
+  const concluidoAte30d = useMemo(() => {
+    if (records.length === 0) return 0;
+    const count = records.filter((r) => r.tempoTramite <= 30).length;
+    return (count / records.length) * 100;
+  }, [records]);
+  const georrefCount = useMemo(
+    () => records.filter((r) => r.lat !== null && r.lng !== null).length,
+    [records]
+  );
   const timeSeries = useMemo(
     () => computeTimeSeries(records, granularity),
     [records, granularity]
@@ -91,90 +98,66 @@ export function ExecutiveView({
 
   return (
     <div className="space-y-5">
-      {/* 6 KPIs Executivos */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      {/* 4 Indicadores Complementares ao Panorama do Hero (sem repetição nem mistura semântica) */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           featured
-          label="Processos Deferidos"
-          value={formatInt(kpis.total)}
-          badge={
-            kpis.crescimento2024Para2025Pct !== null
-              ? `+${formatDec1(kpis.crescimento2024Para2025Pct)}% 24→25`
-              : "100% aprovados"
-          }
+          label="Concluídos em até 30 dias"
+          value={formatPercent(concluidoAte30d)}
+          badge={`P90: ${Math.round(kpis.p90Tramite)}d`}
           badgeTone="blue"
-          subtext={`${formatPercent(kpis.taxaGeorrefPct)} georreferenciados em Itaquá`}
-          icon={<CheckCircle2 className="h-4 w-4" />}
+          subtext={`90% dos processos concluem em até ${Math.round(kpis.p90Tramite)} dias corridos`}
+          icon={<Gauge className="h-4 w-4" />}
           accentColor="#075AFF"
         />
 
         <KpiCard
-          label="Prazo Mediano Total"
-          value={formatDays(kpis.medianaTramite)}
-          badge={`P90: ${Math.round(kpis.p90Tramite)}d`}
-          badgeTone="slate"
-          subtext={`Média: ${formatDec1(kpis.mediaTramite)} dias (distribuição assimétrica)`}
-          icon={<Clock className="h-4 w-4" />}
-          accentColor="#063798"
-        />
-
-        <KpiCard
-          label="Análise Prefeitura"
-          value={formatDays(kpis.medianaPrefeitura)}
-          badge={`${formatDec1(kpis.sharePrefeituraPct)}% do tempo`}
+          label="Fatia de Análise Interna"
+          value={formatPercent(kpis.sharePrefeituraPct)}
+          badge={`${formatDec1(kpis.mediaDevolucoes)} devol.`}
           badgeTone="blue"
-          subtext={`Requerente: mediana ${Math.round(kpis.medianaRequerente)}d · ${formatDec1(kpis.mediaDevolucoes)} devol.`}
+          subtext={`Requerente retém ${formatPercent(100 - kpis.sharePrefeituraPct)} do prazo (mediana ${Math.round(kpis.medianaRequerente)}d)`}
           icon={<Timer className="h-4 w-4" />}
           accentColor="#0D9488"
         />
 
         <KpiCard
-          label="Área Construída"
-          value={formatArea(kpis.areaConstruidaTotal)}
-          badge={`${formatInt(kpis.processosComArea)} obras`}
+          label="Unidades Aprovadas"
+          value={formatInt(kpis.unidadesTotal)}
+          badge={`${formatInt(kpis.processosComUnidades)} projetos`}
           badgeTone="green"
-          subtext="Soma de área licenciada nos quadros de áreas"
-          icon={<Building2 className="h-4 w-4" />}
+          subtext={`${formatInt(kpis.processosComArea)} obras com quadro de áreas informado`}
+          icon={<Home className="h-4 w-4" />}
           accentColor="#16A34A"
         />
 
         <KpiCard
-          label="Unidades Aprovadas"
-          value={formatInt(kpis.unidadesTotal)}
-          badge={`${formatInt(kpis.processosComUnidades)} proj.`}
-          badgeTone="slate"
-          subtext="Total saneado (residencial, comercial e industrial)"
-          icon={<Home className="h-4 w-4" />}
-          accentColor="#0284C7"
-        />
-
-        <KpiCard
-          label="Arrecadação em Taxas"
-          value={formatCurrencyShort(kpis.taxasTotal)}
-          badge={`Med.: R$ ${formatDec1(kpis.medianaTaxa)}`}
+          label="Cobertura Georreferenciada"
+          value={formatPercent(kpis.taxaGeorrefPct)}
+          badge={`${formatInt(georrefCount)} pontos`}
           badgeTone="amber"
-          subtext={`Registrada em ${formatInt(kpis.processosComTaxa)} processos`}
-          icon={<Receipt className="h-4 w-4" />}
+          subtext="Processos com localização validada dentro de Itaquaquecetuba"
+          icon={<MapPinned className="h-4 w-4" />}
           accentColor="#D97706"
         />
       </div>
 
-      {/* Leituras Dinâmicas do Recorte */}
+      {/* Síntese Editorial do Recorte (faixa institucional sóbria) */}
       {insights.length > 0 && (
         <section
-          aria-label="Síntese analítica do recorte"
-          className="grid grid-cols-1 gap-3 md:grid-cols-3"
+          aria-label="Síntese executiva do recorte"
+          className="editorial-card grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-3 md:divide-x md:divide-y-0"
         >
           {insights.map((ins) => (
-            <div
-              key={ins.tag}
-              className={`rounded-xl border px-4 py-3 text-xs leading-relaxed ${INSIGHT_TONE[ins.tone]}`}
-            >
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div key={ins.tag} className="px-4 py-3.5 text-xs leading-relaxed">
+              <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#063798]">
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${INSIGHT_DOT[ins.tone] ?? "bg-[#075AFF]"}`}
+                  aria-hidden="true"
+                />
                 {ins.tag}
               </div>
-              <p className="text-slate-700">{ins.text}</p>
+              <p className="text-slate-700 [text-wrap:pretty]">{ins.text}</p>
             </div>
           ))}
         </section>
@@ -188,7 +171,7 @@ export function ExecutiveView({
           subtitle="Volume encerrado com deferimento no Aprova Digital ao longo do período"
           action={
             <div
-              className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold"
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold"
               role="group"
               aria-label="Granularidade temporal"
             >
@@ -196,8 +179,9 @@ export function ExecutiveView({
                 <button
                   key={g}
                   type="button"
+                  aria-pressed={granularity === g}
                   onClick={() => setGranularity(g)}
-                  className={`t-pressable cursor-pointer rounded-md px-2.5 py-1 capitalize ${
+                  className={`t-pressable min-h-10 cursor-pointer rounded-md px-2.5 py-1 capitalize sm:min-h-0 ${
                     granularity === g
                       ? "bg-[#063798] text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -237,7 +221,7 @@ export function ExecutiveView({
                   formatter={(value: number, name: string) => [formatInt(value), name]}
                 />
                 <Legend
-                  wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
+                  wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
                   iconType="circle"
                   iconSize={8}
                 />
@@ -264,12 +248,19 @@ export function ExecutiveView({
           footer="Os 45 assuntos do Aprova Digital são agrupados em 4 grandes frentes de atuação da SMPU."
         >
           <div className="space-y-3.5 pt-1">
-            {eixos.map((item) => (
+            {eixos.map((item) => {
+              const isSelected = activeEixo === item.eixo;
+              return (
               <button
                 key={item.eixo}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onFilterEixo(item.eixo)}
-                className="t-interactive-surface group block w-full rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-left hover:border-slate-300 hover:bg-white"
+                className={`t-interactive-surface group block w-full cursor-pointer rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                  isSelected
+                    ? "border-[#075AFF] bg-[#075AFF]/[0.08] ring-1 ring-[#075AFF]/25"
+                    : "border-slate-100 bg-slate-50/70 hover:border-slate-300 hover:bg-white"
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -296,7 +287,7 @@ export function ExecutiveView({
                   />
                 </div>
 
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+                <div className="mt-1.5 flex items-center justify-between text-xs text-slate-600 tabular-nums">
                   <span>{formatPercent(item.pct)} do recorte</span>
                   <span>
                     Mediana: <strong className="text-slate-700">{item.medianaTramite}d</strong>{" "}
@@ -304,7 +295,8 @@ export function ExecutiveView({
                   </span>
                 </div>
               </button>
-            ))}
+              );
+            })}
           </div>
         </ChartCard>
       </div>
@@ -319,16 +311,22 @@ export function ExecutiveView({
           {topAssuntos.map((item, idx) => {
             const widthPct = (item.count / maxAssuntoCount) * 100;
             const color = item.eixo ? EIXO_COLORS[item.eixo] : "#075AFF";
+            const isSelected = activeAssunto === item.name;
             return (
               <button
                 key={item.name}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onFilterAssunto(item.name)}
-                className="t-interactive-surface group flex flex-col gap-1.5 rounded-xl border border-slate-100 bg-slate-50/50 px-3.5 py-2.5 text-left hover:border-[#075AFF]/40 hover:bg-blue-50/30"
+                className={`t-interactive-surface group flex cursor-pointer flex-col gap-1.5 rounded-xl border px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                  isSelected
+                    ? "border-[#075AFF] bg-[#075AFF]/[0.08] ring-1 ring-[#075AFF]/25"
+                    : "border-slate-100 bg-slate-50/50 hover:border-[#075AFF]/40 hover:bg-blue-50/30"
+                }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white text-[10px] font-bold text-slate-500 ring-1 ring-slate-200 tabular-nums">
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white text-xs font-bold text-slate-600 ring-1 ring-slate-200 tabular-nums">
                       {idx + 1}
                     </span>
                     <span className="truncate text-xs font-semibold text-slate-800 group-hover:text-[#063798]">
@@ -339,7 +337,7 @@ export function ExecutiveView({
                     <span className="text-xs font-bold text-slate-900">
                       {formatInt(item.count)}
                     </span>
-                    <span className="ml-1.5 text-[11px] text-slate-500">
+                    <span className="ml-1.5 text-xs text-slate-600">
                       ({formatPercent(item.pct)})
                     </span>
                   </div>
@@ -352,7 +350,7 @@ export function ExecutiveView({
                       style={{ width: `${Math.max(widthPct, 2)}%`, backgroundColor: color }}
                     />
                   </div>
-                  <span className="shrink-0 text-[11px] text-slate-500 tabular-nums">
+                  <span className="shrink-0 text-xs text-slate-600 tabular-nums">
                     Med. <strong className="text-slate-700">{item.medianaTramite}d</strong> · P90{" "}
                     {item.p90Tramite}d
                   </span>

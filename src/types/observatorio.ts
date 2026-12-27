@@ -152,6 +152,7 @@ export interface FilterState {
   bairro: string; // "todos" | string
   zoneamento: string; // "todos" | string
   proprietarioTipo: "todos" | "PF" | "PJ";
+  profissional: string; // "todos" | string
   busca: string;
 }
 
@@ -162,6 +163,7 @@ export const INITIAL_FILTERS: FilterState = {
   bairro: "todos",
   zoneamento: "todos",
   proprietarioTipo: "todos",
+  profissional: "todos",
   busca: "",
 };
 

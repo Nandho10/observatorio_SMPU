@@ -31,10 +31,11 @@ import {
 
 interface EfficiencyViewProps {
   records: ProcessRecord[];
+  activeAssunto: string;
   onFilterAssunto: (assunto: string) => void;
 }
 
-export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps) {
+export function EfficiencyView({ records, activeAssunto, onFilterAssunto }: EfficiencyViewProps) {
   const kpis = useMemo(() => computeExecutiveKpis(records), [records]);
   const quarterlyTrend = useMemo(
     () => computeTimeSeries(records, "trimestral"),
@@ -93,7 +94,7 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
           value={formatDec1(kpis.mediaDevolucoes)}
           badge={`Mediana: ${Math.round(kpis.medianaDevolucoes)}`}
           badgeTone="slate"
-          subtext={`P90 de trâmite total: ${formatDays(kpis.p90Tramite)}`}
+          subtext={`90% dos processos concluem em até ${formatDays(kpis.p90Tramite)} (P90)`}
           icon={<Repeat2 className="h-4 w-4" />}
           accentColor="#063798"
         />
@@ -105,7 +106,7 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
           className="lg:col-span-7"
           title="Evolução da Mediana de Prazos por Trimestre"
           subtitle="Comparativo trimestral entre tempo interno da Prefeitura, tempo com o requerente e trâmite total (em dias)"
-          footer="Acompanhamento de SLA: permite identificar ganho de produtividade e gargalos sazonais no atendimento."
+          footer="Acompanhamento de prazos: permite identificar ganhos de produtividade e gargalos sazonais no atendimento."
         >
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -215,9 +216,11 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
           title="Impacto das Devoluções no Tempo de Trâmite"
           subtitle="Mediana de dias (Prefeitura vs Requerente) conforme o número de ciclos de comunique-se"
           footer={
-            <span className="inline-flex items-center gap-1.5">
-              <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
-              Reduzir exigências documentais recorrentes na entrada é a maior alavanca de redução do prazo total.
+            <span className="inline-flex items-start gap-1.5">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>
+                Processos com &ldquo;0 (Direto)&rdquo; foram deferidos sem comunique-se (incluindo protocolos legados de análise direta mais longa). Reduzir exigências documentais recorrentes na entrada é a maior alavanca de redução do prazo total.
+              </span>
             </span>
           }
         >
@@ -273,11 +276,12 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
           className="lg:col-span-7"
           title="Matriz de Prazos por Assunto (Top 14)"
           subtitle="Comparação entre mediana da Prefeitura, mediana do requerente e percentil 90 — clique para filtrar"
+          footer="P50 (mediana): prazo típico em que 50% dos processos são concluídos. P90: prazo em que 90% dos processos são encerrados."
         >
           <div className="thin-scrollbar overflow-x-auto">
             <table className="w-full min-w-[540px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
                   <th className="py-2 pr-3">Assunto</th>
                   <th className="px-2 py-2 text-right">Volume</th>
                   <th className="px-2 py-2 text-right">Pref. (P50)</th>
@@ -287,14 +291,32 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 tabular-nums">
-                {topAssuntosSla.map((row) => (
+                {topAssuntosSla.map((row) => {
+                  const isSelected = activeAssunto === row.name;
+                  return (
                   <tr
                     key={row.name}
-                    onClick={() => onFilterAssunto(row.name)}
-                    className="t-interactive-surface cursor-pointer hover:bg-blue-50/50"
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("button")) return;
+                      onFilterAssunto(row.name);
+                    }}
+                    className={`t-interactive-surface cursor-pointer focus-within:bg-blue-50/60 ${
+                      isSelected ? "bg-[#075AFF]/[0.08]" : "hover:bg-blue-50/50"
+                    }`}
                   >
-                    <td className="max-w-[240px] truncate py-2 pr-3 font-medium text-slate-800">
-                      {row.name}
+                    <td className="max-w-[240px] py-2 pr-3 font-medium text-slate-800">
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => onFilterAssunto(row.name)}
+                        aria-label={`Filtrar por assunto ${row.name}`}
+                        className={`block w-full cursor-pointer truncate rounded text-left underline-offset-2 hover:text-[#063798] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075AFF] ${
+                          isSelected ? "font-bold text-[#063798]" : "font-medium text-slate-800"
+                        }`}
+                        title={row.name}
+                      >
+                        {row.name}
+                      </button>
                     </td>
                     <td className="px-2 py-2 text-right font-semibold text-slate-900">
                       {formatInt(row.count)}
@@ -308,9 +330,10 @@ export function EfficiencyView({ records, onFilterAssunto }: EfficiencyViewProps
                     <td className="px-2 py-2 text-right font-bold text-slate-900">
                       {row.medianaTramite}d
                     </td>
-                    <td className="py-2 pl-2 text-right text-slate-500">{row.p90Tramite}d</td>
+                    <td className="py-2 pl-2 text-right text-slate-600">{row.p90Tramite}d</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

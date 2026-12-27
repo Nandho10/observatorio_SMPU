@@ -14,12 +14,52 @@ export interface HydratedDataset {
   availableYears: string[];
 }
 
-export async function loadObservatorioDataset(): Promise<HydratedDataset> {
-  const res = await fetch(`${import.meta.env.BASE_URL}data/observatorio-deferidos.json`);
-  if (!res.ok) {
-    throw new Error(`Falha ao carregar base de dados (${res.status})`);
+export async function loadObservatorioDataset(
+  signal?: AbortSignal
+): Promise<HydratedDataset> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+  const onExternalAbort = () => controller.abort();
+  signal?.addEventListener("abort", onExternalAbort);
+
+  let res: Response;
+  try {
+    res = await fetch(`${import.meta.env.BASE_URL}data/observatorio-deferidos.json`, {
+      signal: controller.signal,
+      cache: "no-cache",
+    });
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+    throw new Error(
+      "Não foi possível conectar ao servidor para carregar a base do Observatório. Verifique sua conexão e tente novamente."
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+    signal?.removeEventListener("abort", onExternalAbort);
   }
-  const payload = (await res.json()) as RawDatasetPayload;
+
+  if (!res.ok) {
+    throw new Error(
+      `A base pública retornou uma resposta inesperada (HTTP ${res.status}). Tente novamente em instantes.`
+    );
+  }
+
+  let payload: RawDatasetPayload;
+  try {
+    payload = (await res.json()) as RawDatasetPayload;
+  } catch {
+    throw new Error(
+      "O arquivo de dados recebidos está corrompido ou incompleto. Tente recarregar a página."
+    );
+  }
+
+  if (!payload || !payload.dicts || !Array.isArray(payload.records)) {
+    throw new Error(
+      "A estrutura da base de dados não pôde ser validada. Tente novamente mais tarde."
+    );
+  }
   const { dicts } = payload;
 
   const yearsSet = new Set<number>();
@@ -87,6 +127,9 @@ export function applyFilters(records: ProcessRecord[], filters: FilterState): Pr
     if (filters.proprietarioTipo !== "todos" && r.proprietarioTipo !== filters.proprietarioTipo) {
       return false;
     }
+    if (filters.profissional !== "todos" && r.profissional !== filters.profissional) {
+      return false;
+    }
     if (search) {
       const hay = `${r.id} ${r.assunto} ${r.bairro ?? ""} ${r.zoneamento ?? ""} ${r.tipoUso ?? ""} ${r.modalidade ?? ""} ${r.profissional ?? ""} ${r.tipoTaxa ?? ""}`.toLowerCase();
       if (!hay.includes(search)) return false;
@@ -103,6 +146,7 @@ export function countActiveFilters(filters: FilterState): number {
   if (filters.bairro !== "todos") n++;
   if (filters.zoneamento !== "todos") n++;
   if (filters.proprietarioTipo !== "todos") n++;
+  if (filters.profissional !== "todos") n++;
   if (filters.busca.trim() !== "") n++;
   return n;
 }

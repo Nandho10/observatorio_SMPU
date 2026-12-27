@@ -13,10 +13,10 @@ export const CHART_TOOLTIP_STYLE: CSSProperties = {
 };
 
 export const CHART_TOOLTIP_LABEL_STYLE: CSSProperties = {
-  color: "#27CCFF",
+  color: "#8CE6FF",
   fontWeight: 700,
   marginBottom: 4,
-  fontSize: 11,
+  fontSize: 12,
 };
 
 export const CHART_TOOLTIP_ITEM_STYLE: CSSProperties = {
@@ -37,16 +37,16 @@ interface KpiCardProps {
 
 const BADGE_STYLES: Record<NonNullable<KpiCardProps["badgeTone"]>, string> = {
   blue: "bg-[#075AFF]/10 text-[#063798] border-[#075AFF]/20",
-  green: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-  amber: "bg-amber-50 text-amber-800 border-amber-200/80",
+  green: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
+  amber: "bg-amber-50 text-amber-900 border-amber-200/80",
   slate: "bg-slate-100/90 text-slate-700 border-slate-200/80",
 };
 
 const FEATURED_BADGE_STYLES: Record<NonNullable<KpiCardProps["badgeTone"]>, string> = {
-  blue: "bg-[#27CCFF]/15 text-[#27CCFF] border-[#27CCFF]/30",
-  green: "bg-emerald-400/15 text-emerald-300 border-emerald-400/30",
-  amber: "bg-amber-400/15 text-amber-200 border-amber-400/30",
-  slate: "bg-white/12 text-blue-100 border-white/20",
+  blue: "bg-[#041B4D]/80 text-[#9AE8FF] border-[#27CCFF]/45",
+  green: "bg-[#041B4D]/80 text-emerald-200 border-emerald-400/40",
+  amber: "bg-[#041B4D]/80 text-amber-200 border-amber-400/40",
+  slate: "bg-[#041B4D]/80 text-white border-white/25",
 };
 
 export function KpiCard({
@@ -61,14 +61,10 @@ export function KpiCard({
 }: KpiCardProps) {
   if (featured) {
     return (
-      <article className="t-interactive-surface relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#27CCFF]/25 bg-gradient-to-br from-[#041B4D] via-[#063798] to-[#0B46C5] p-4 text-white shadow-[0_8px_24px_-8px_rgba(4,27,77,0.35)]">
-        <div
-          className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-[#00B5FF]/20 blur-2xl"
-          aria-hidden="true"
-        />
+      <article className="t-interactive-surface relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#27CCFF]/30 bg-gradient-to-br from-[#041B4D] via-[#063798] to-[#0B46C5] p-4 text-white shadow-[0_8px_24px_-8px_rgba(4,27,77,0.35)]">
         <div className="relative flex items-start justify-between gap-2">
-          <span className="eyebrow-label text-blue-200/85">{label}</span>
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/12 text-[#27CCFF] ring-1 ring-white/15">
+          <span className="eyebrow-label text-blue-100">{label}</span>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/12 text-[#8CE6FF] ring-1 ring-white/15">
             {icon}
           </div>
         </div>
@@ -77,14 +73,14 @@ export function KpiCard({
           <p className="display-metric text-[1.7rem] font-extrabold text-white">{value}</p>
           {badge && (
             <span
-              className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${FEATURED_BADGE_STYLES[badgeTone]}`}
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${FEATURED_BADGE_STYLES[badgeTone]}`}
             >
               {badge}
             </span>
           )}
         </div>
 
-        <p className="relative mt-2 text-[11.5px] leading-relaxed text-blue-100/80 tabular-nums">
+        <p className="relative mt-2 text-xs leading-relaxed text-blue-100 tabular-nums [text-wrap:pretty]">
           {subtext}
         </p>
       </article>
@@ -94,7 +90,7 @@ export function KpiCard({
   return (
     <article className="editorial-card t-interactive-surface t-card-lift relative flex flex-col justify-between p-4">
       <div className="flex items-start justify-between gap-2">
-        <span className="eyebrow-label text-slate-500">{label}</span>
+        <span className="eyebrow-label text-slate-600">{label}</span>
         <div
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
           style={{
@@ -110,14 +106,14 @@ export function KpiCard({
         <p className="display-metric text-[1.6rem] font-bold text-[#0B152A]">{value}</p>
         {badge && (
           <span
-            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${BADGE_STYLES[badgeTone]}`}
+            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${BADGE_STYLES[badgeTone]}`}
           >
             {badge}
           </span>
         )}
       </div>
 
-      <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500 tabular-nums">{subtext}</p>
+      <p className="mt-2 text-xs leading-relaxed text-slate-600 tabular-nums [text-wrap:pretty]">{subtext}</p>
     </article>
   );
 }
@@ -147,16 +143,16 @@ export function ChartCard({
             {title}
           </h2>
           {subtitle && (
-            <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{subtitle}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{subtitle}</p>
           )}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="min-w-0 max-w-full shrink-0">{action}</div>}
       </div>
 
       <div className="min-w-0 flex-1">{children}</div>
 
       {footer && (
-        <div className="mt-3.5 border-t border-[#063798]/[0.07] pt-2.5 text-[11px] leading-relaxed text-slate-500">
+        <div className="mt-3.5 border-t border-[#063798]/[0.07] pt-2.5 text-xs leading-relaxed text-slate-600">
           {footer}
         </div>
       )}
